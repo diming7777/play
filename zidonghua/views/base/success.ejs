@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>子站创建成功</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji'; margin: 2rem; }
+        .card { max-width: 560px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.5rem; }
+        .muted { color: #64748b; font-size: 14px; }
+        code { background: #f1f5f9; padding: .1rem .4rem; border-radius: 6px; }
+        .pwd { font-weight: 600; font-size: 20px; }
+        a.button { display: inline-block; margin-top: 1rem; background: #2563eb; color: white; padding: .6rem 1rem; border-radius: 8px; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>子站创建成功</h2>
+        <p>域名：<code><%= domain %></code></p>
+        <p>登录密码（请妥善保存）：<span class="pwd"><%= password %></span></p>
+        <p class="muted">在本地开发环境下，可访问 <code>http://localhost:<%= process.env.PORT || 3000 %>/?sub=<%= subdomain %>/login</code> 模拟子域。</p>
+        <a class="button" href="/login?sub=<%= subdomain %>">立即去登录</a>
+    </div>
+</body>
+</html>
+
+

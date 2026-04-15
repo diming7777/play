@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>聚货台广告台 - 投放管理</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/ads.css" />
+    <script type="module" src="/assets/ads.js" defer></script>
+  </head>
+  <body>
+    <div class="bg-layer"></div>
+    <header class="top">
+      <div class="links">
+        <a href="/">搜索页</a>
+        <a href="/admin.html">导入后台</a>
+        <a href="/sources.html">采集后台</a>
+      </div>
+      <div class="chips">
+        <span id="db-chip" class="chip">数据库状态: 检测中</span>
+        <span id="source-chip" class="chip">数据源: --</span>
+      </div>
+    </header>
+
+    <section class="top auth-panel">
+      <div class="auth-row">
+        <label for="auth-token">访问令牌</label>
+        <input
+          id="auth-token"
+          type="password"
+          autocomplete="off"
+          placeholder="输入 Bearer Token（默认可用 dev-operator-token）"
+        />
+        <button id="save-auth" type="button">保存令牌</button>
+        <button id="clear-auth" type="button">清空令牌</button>
+      </div>
+      <span id="auth-chip" class="chip">认证状态: 检测中</span>
+    </section>
+    <p id="permission-tip" class="permission-tip">权限检测中...</p>
+    <section id="capability-board" class="capability-board">
+      <article id="cap-manage" class="capability-card">
+        <h3>广告管理</h3>
+        <p>检测中...</p>
+      </article>
+      <article id="cap-slot" class="capability-card">
+        <h3>广告位创建</h3>
+        <p>检测中...</p>
+      </article>
+      <article id="cap-audit" class="capability-card">
+        <h3>素材审核</h3>
+        <p>检测中...</p>
+      </article>
+      <article id="cap-internal" class="capability-card">
+        <h3>内部投放模拟</h3>
+        <p>检测中...</p>
+      </article>
+    </section>
+
+    <main class="shell">
+      <section class="hero panel">
+        <p class="eyebrow">Ads Console</p>
+        <h1>广告投放管理台</h1>
+        <p>创建计划、控制启停、查看预算和 CTR，作为你的广告变现中台。</p>
+      </section>
+
+      <section id="section-metrics" class="metrics"></section>
+
+      <section id="section-trends" class="panel">
+        <div class="section-head">
+          <h2>近 7 天投放趋势</h2>
+          <div class="inline-controls">
+            <label class="inline-label" for="trend-days">窗口</label>
+            <select id="trend-days">
+              <option value="7">7 天</option>
+              <option value="14">14 天</option>
+              <option value="30">30 天</option>
+            </select>
+            <button id="trend-refresh" type="button">更新趋势</button>
+          </div>
+        </div>
+        <div id="trend-chart" class="trend-chart"></div>
+      </section>
+
+      <section id="section-serve" class="panel">
+        <h2>实时投放模拟器（Internal Serve）</h2>
+        <form id="serve-form" class="serve-grid">
+          <label>
+            <span>广告位编码</span>
+            <input name="slot_code" placeholder="例如：SEARCH_NATIVE_1" required />
+          </label>
+          <label>
+            <span>页面（可选）</span>
+            <input name="page" placeholder="search/home/detail" />
+          </label>
+          <label>
+            <span>位置（可选）</span>
+            <input name="position" placeholder="result-1 / top-banner" />
+          </label>
+          <label>
+            <span>搜索词（用于相关性）</span>
+            <input name="query" placeholder="例如：iphone 15" />
+          </label>
+          <div class="form-actions">
+            <button type="submit">调用 /internal/ad/serve</button>
+          </div>
+        </form>
+        <div class="inline-controls">
+          <button id="track-impression-button" type="button">记录曝光</button>
+          <button id="track-click-button" type="button">记录点击</button>
+        </div>
+        <pre id="serve-result" class="result">等待调用...</pre>
+      </section>
+
+      <section id="section-campaign-create" class="panel">
+        <h2>创建广告计划</h2>
+        <form id="create-form" class="create-grid">
+          <label>
+            <span>商家名称</span>
+            <input name="merchant_name" placeholder="例如：A Mobile" />
+          </label>
+          <label>
+            <span>计划名称</span>
+            <input name="name" required placeholder="例如：iPhone 搜索置顶" />
+          </label>
+          <label>
+            <span>目标</span>
+            <select name="objective">
+              <option value="traffic">traffic</option>
+              <option value="awareness">awareness</option>
+            </select>
+          </label>
+          <label>
+            <span>计费方式</span>
+            <select name="pricing_model">
+              <option value="CPC">CPC</option>
+              <option value="CPM">CPM</option>
+            </select>
+          </label>
+          <label>
+            <span>出价</span>
+            <input name="bid" type="number" min="0" step="0.01" value="2.00" />
+          </label>
+          <label>
+            <span>日预算</span>
+            <input name="budget_daily" type="number" min="0" step="0.01" value="300" />
+          </label>
+          <label>
+            <span>总预算</span>
+            <input name="budget_total" type="number" min="0" step="0.01" value="3000" />
+          </label>
+          <label>
+            <span>开始时间</span>
+            <input name="start_at" type="datetime-local" />
+          </label>
+          <label>
+            <span>结束时间</span>
+            <input name="end_at" type="datetime-local" />
+          </label>
+          <label>
+            <span>初始状态</span>
+            <select name="status">
+              <option value="draft">draft</option>
+              <option value="active">active</option>
+              <option value="paused">paused</option>
+            </select>
+          </label>
+          <div class="form-actions">
+            <button type="submit">创建计划</button>
+          </div>
+        </form>
+        <pre id="create-result" class="result">等待提交...</pre>
+      </section>
+
+      <section id="section-slot" class="panel">
+        <h2>创建广告位（Slot）</h2>
+        <p id="slot-permission-tip" class="panel-tip"></p>
+        <form id="slot-form" class="slot-grid">
+          <label>
+            <span>编码</span>
+            <input name="code" required placeholder="例如：SEARCH_NATIVE_2" />
+          </label>
+          <label>
+            <span>页面</span>
+            <input name="page" required placeholder="search / home / detail" />
+          </label>
+          <label>
+            <span>位置</span>
+            <input name="position" required placeholder="result-2 / top-banner" />
+          </label>
+          <label>
+            <span>计费方式</span>
+            <select name="pricing_model">
+              <option value="CPC">CPC</option>
+              <option value="CPM">CPM</option>
+            </select>
+          </label>
+          <label>
+            <span>底价</span>
+            <input name="floor_price" type="number" min="0" step="0.01" value="1.00" />
+          </label>
+          <label>
+            <span>状态</span>
+            <select name="status">
+              <option value="active">active</option>
+              <option value="paused">paused</option>
+            </select>
+          </label>
+          <div class="form-actions">
+            <button type="submit">创建广告位</button>
+          </div>
+        </form>
+        <pre id="slot-result" class="result">等待提交...</pre>
+        <div id="slot-list" class="card-list"></div>
+      </section>
+
+      <section id="section-target" class="panel">
+        <h2>广告位定向绑定（Slot Targeting）</h2>
+        <form id="target-form" class="target-grid">
+          <label>
+            <span>广告位 ID</span>
+            <input name="slot_id" type="number" min="1" required placeholder="例如：2" />
+          </label>
+          <label>
+            <span>计划 ID</span>
+            <input name="campaign_id" type="number" min="1" required placeholder="例如：1" />
+          </label>
+          <label>
+            <span>优先级（越小越优先）</span>
+            <input name="priority" type="number" min="1" max="1000" value="100" />
+          </label>
+          <label>
+            <span>状态</span>
+            <select name="status">
+              <option value="active">active</option>
+              <option value="paused">paused</option>
+            </select>
+          </label>
+          <div class="form-actions">
+            <button type="submit">创建绑定</button>
+          </div>
+        </form>
+        <pre id="target-result" class="result">等待提交...</pre>
+        <div id="target-list" class="card-list"></div>
+      </section>
+
+      <section id="section-creative" class="panel">
+        <h2>创建广告素材（Creative）</h2>
+        <p id="creative-permission-tip" class="panel-tip"></p>
+        <form id="creative-form" class="creative-grid">
+          <label>
+            <span>计划 ID</span>
+            <input name="campaign_id" type="number" min="1" required placeholder="例如：1" />
+          </label>
+          <label>
+            <span>素材标题</span>
+            <input name="title" required placeholder="例如：iPhone 15 限时直降" />
+          </label>
+          <label>
+            <span>素材类型</span>
+            <select name="type">
+              <option value="image">image</option>
+              <option value="video">video</option>
+              <option value="text">text</option>
+            </select>
+          </label>
+          <label>
+            <span>素材 URL</span>
+            <input name="asset_url" required placeholder="https://..." />
+          </label>
+          <label>
+            <span>落地页 URL</span>
+            <input name="landing_url" required placeholder="https://..." />
+          </label>
+          <label>
+            <span>审核状态</span>
+            <select name="audit_status">
+              <option value="pending">pending</option>
+              <option value="approved">approved</option>
+              <option value="rejected">rejected</option>
+            </select>
+          </label>
+          <label>
+            <span>状态</span>
+            <select name="status">
+              <option value="active">active</option>
+              <option value="paused">paused</option>
+            </select>
+          </label>
+          <div class="form-actions">
+            <button type="submit">创建素材</button>
+          </div>
+        </form>
+        <pre id="creative-result" class="result">等待提交...</pre>
+        <div id="creative-list" class="card-list"></div>
+      </section>
+
+      <section id="section-campaign-list" class="panel">
+        <div class="section-head">
+          <h2>广告计划列表</h2>
+          <button id="refresh-button" type="button">刷新</button>
+        </div>
+        <div id="campaign-list" class="campaign-list"></div>
+      </section>
+    </main>
+  </body>
+</html>

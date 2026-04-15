@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Demo Product 1</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "Demo Phone X 256GB",
+        "sku": "demo-phone-x-256",
+        "description": "Demo product with JSON-LD schema",
+        "brand": {
+          "@type": "Brand",
+          "name": "DemoBrand"
+        },
+        "category": "phone",
+        "image": ["https://demo.example.com/img/demo-phone-x.jpg"],
+        "url": "http://127.0.0.1:3000/feeds/demo-product-1.html",
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "CNY",
+          "price": "4399",
+          "availability": "https://schema.org/InStock"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <h1>Demo Product 1</h1>
+  </body>
+</html>

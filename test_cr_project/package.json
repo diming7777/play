@@ -1,0 +1,16 @@
+{
+  "name": "hello-typescript",
+  "version": "1.0.0",
+  "description": "一个简单的 TypeScript 项目",
+  "main": "dist/hello.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/hello.js"
+  },
+  "keywords": ["typescript", "hello"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

@@ -1,0 +1,776 @@
+/* 全局样式 - 现代化设计系统 */
+page {
+  background: linear-gradient(180deg, #f0f4ff 0%, #fafbff 100%);
+  color: #1a1a2e;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+}
+
+.container {
+  padding: 20px 16px;
+  min-height: 100vh;
+}
+
+.card {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+  padding: 20px;
+  margin-bottom: 16px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.card:active::before {
+  opacity: 1;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a2e;
+  letter-spacing: -0.5px;
+}
+
+.subtle {
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  border: none;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.primary-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  transition: width 0.6s, height 0.6s;
+}
+
+.primary-btn:active::before {
+  width: 300px;
+  height: 300px;
+}
+
+.ghost-btn {
+  background: rgba(102, 126, 234, 0.05);
+  color: #667eea;
+  border: 2px solid #667eea;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.ghost-btn:active {
+  background: rgba(102, 126, 234, 0.15);
+  transform: scale(0.98);
+}
+
+.settings-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  margin-top: 6px;
+  background: #fafafa;
+  font-size: 14px;
+}
+
+.primary-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 10px rgba(102, 126, 234, 0.3);
+}
+
+/* 渐变文字效果 */
+.gradient-text {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* 徽章样式 */
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+/* 分割线 */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, #e5e7eb 50%, transparent 100%);
+  margin: 16px 0;
+}
+
+/* 加载动画 */
+@keyframes shimmer {
+  0% { background-position: -1000px 0; }
+  100% { background-position: 1000px 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 1000px 100%;
+  animation: shimmer 2s infinite;
+}
+
+/* 淡入动画 */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+  animation: fadeIn 0.5s ease-out;
+}
+
+/* 人物试衣 - 真人比例风格 */
+@keyframes heroFloat {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes heroAura {
+  0% { opacity: 0.1; transform: translateX(-50%) scale(1); }
+  50% { opacity: 0.16; transform: translateX(-50%) scale(1.03); }
+  100% { opacity: 0.1; transform: translateX(-50%) scale(1); }
+}
+
+.mannequin-wrap {
+  position: relative;
+  width: 188px;
+  height: 316px;
+  margin: 0 auto;
+  animation: heroFloat 3.4s ease-in-out infinite;
+}
+
+.mannequin-wrap.small {
+  width: 170px;
+  height: 284px;
+  transform: scale(0.9);
+  transform-origin: top center;
+}
+
+.hero-aura {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  width: 172px;
+  height: 268px;
+  transform: translateX(-50%);
+  border-radius: 86px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0.06) 52%, rgba(56, 189, 248, 0) 78%);
+  animation: heroAura 2.8s ease-in-out infinite;
+  z-index: 0;
+}
+
+.hero-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 126px;
+  height: 18px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgba(15, 23, 42, 0.23) 0%, rgba(15, 23, 42, 0) 72%);
+  border-radius: 999px;
+  z-index: 1;
+}
+
+.mannequin-head {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 64px;
+  height: 74px;
+  background: linear-gradient(180deg, #f5ccab 0%, #e9b58f 100%);
+  border: 1px solid rgba(156, 95, 60, 0.3);
+  border-radius: 32px 32px 28px 28px;
+  transform: translateX(-50%);
+  box-shadow:
+    inset 0 7px 10px rgba(255, 255, 255, 0.24),
+    inset 0 -7px 10px rgba(106, 61, 33, 0.14),
+    0 8px 12px rgba(15, 23, 42, 0.16);
+  z-index: 12;
+}
+
+.mannequin-head::before {
+  content: '';
+  position: absolute;
+  top: 30px;
+  left: -6px;
+  width: 8px;
+  height: 14px;
+  border-radius: 7px;
+  background: currentColor;
+  box-shadow: 68px 0 0 currentColor;
+  z-index: -1;
+}
+
+.mannequin-head::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 44px;
+  width: 30px;
+  height: 18px;
+  transform: translateX(-50%);
+  border-radius: 0 0 18px 18px;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(188, 120, 78, 0.16) 72%, rgba(188, 120, 78, 0) 100%);
+}
+
+.hero-hair {
+  position: absolute;
+  top: -7px;
+  left: -3px;
+  right: -3px;
+  height: 31px;
+  background: linear-gradient(180deg, #2f3543 0%, #161b25 100%);
+  border-radius: 32px 32px 15px 17px;
+  box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.12);
+}
+
+.hero-hair::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  width: 22px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+.hero-hair::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 22px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 0 0 10px 10px;
+  background: #1f2531;
+}
+
+.hero-brows {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  width: 36px;
+  height: 8px;
+  transform: translateX(-50%);
+  background:
+    linear-gradient(165deg, transparent 0%, transparent 34%, rgba(24, 34, 50, 0.56) 35%, rgba(24, 34, 50, 0.56) 52%, transparent 53%),
+    linear-gradient(195deg, transparent 0%, transparent 47%, rgba(24, 34, 50, 0.56) 48%, rgba(24, 34, 50, 0.56) 65%, transparent 66%);
+  opacity: 0.75;
+}
+
+.hero-eyes {
+  position: absolute;
+  top: 33px;
+  left: 50%;
+  width: 34px;
+  height: 10px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(circle at 8px 5px, #111827 2.6px, transparent 3.4px),
+    radial-gradient(circle at 26px 5px, #111827 2.6px, transparent 3.4px),
+    radial-gradient(circle at 9px 4px, rgba(255, 255, 255, 0.65) 0.8px, transparent 1.4px),
+    radial-gradient(circle at 27px 4px, rgba(255, 255, 255, 0.65) 0.8px, transparent 1.4px);
+  filter: drop-shadow(0 0.5px 0 rgba(17, 24, 39, 0.5));
+}
+
+.hero-nose {
+  position: absolute;
+  left: 50%;
+  top: 45px;
+  width: 10px;
+  height: 11px;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(189, 121, 78, 0.24) 0%, rgba(132, 82, 52, 0.16) 100%);
+}
+
+.hero-mouth {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  width: 20px;
+  height: 6px;
+  transform: translateX(-50%);
+  border-radius: 0 0 11px 11px;
+  border-bottom: 2px solid rgba(126, 74, 47, 0.82);
+  background: linear-gradient(180deg, rgba(163, 94, 64, 0) 0%, rgba(163, 94, 64, 0.18) 100%);
+}
+
+.mannequin-neck {
+  position: absolute;
+  top: 90px;
+  left: 50%;
+  width: 20px;
+  height: 15px;
+  background: linear-gradient(180deg, #ebb892 0%, #d89f77 100%);
+  border-radius: 7px;
+  transform: translateX(-50%);
+  z-index: 9;
+}
+
+.hero-left-arm,
+.hero-right-arm {
+  position: absolute;
+  top: 116px;
+  width: 22px;
+  height: 92px;
+  background: linear-gradient(180deg, #d4ddeb 0%, #c4cfdf 74%, #efbe98 74%, #dfa67c 100%);
+  border-radius: 14px;
+  border: 1px solid rgba(120, 132, 156, 0.3);
+  box-shadow: inset 0 3px 6px rgba(255, 255, 255, 0.2), 0 2px 6px rgba(15, 23, 42, 0.1);
+  z-index: 6;
+}
+
+.hero-left-arm {
+  left: 30px;
+  transform: rotate(10deg);
+}
+
+.hero-right-arm {
+  right: 30px;
+  transform: rotate(-10deg);
+}
+
+.mannequin-torso {
+  position: absolute;
+  top: 106px;
+  left: 50%;
+  width: 122px;
+  height: 112px;
+  background: linear-gradient(180deg, #e6ecf7 0%, #c5d1e3 100%);
+  border-radius: 38px 38px 24px 24px;
+  border: 1px solid rgba(116, 129, 156, 0.36);
+  transform: translateX(-50%);
+  box-shadow:
+    inset 0 9px 14px rgba(255, 255, 255, 0.24),
+    inset 0 -11px 15px rgba(74, 90, 121, 0.22),
+    0 7px 12px rgba(15, 23, 42, 0.14);
+  z-index: 7;
+  overflow: hidden;
+}
+
+.mannequin-torso::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 52px;
+  height: 18px;
+  transform: translateX(-50%);
+  border-radius: 0 0 14px 14px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.mannequin-torso::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(95deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 35%, rgba(15, 23, 42, 0.08) 100%);
+}
+
+.hero-belt {
+  position: absolute;
+  top: 214px;
+  left: 50%;
+  width: 106px;
+  height: 9px;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #4b5569 0%, #344156 100%);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.2);
+  z-index: 10;
+}
+
+.mannequin-legs {
+  position: absolute;
+  top: 220px;
+  left: 50%;
+  width: 98px;
+  height: 86px;
+  transform: translateX(-50%);
+  background: transparent;
+  z-index: 6;
+}
+
+.mannequin-legs::before,
+.mannequin-legs::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 42px;
+  height: 86px;
+  background: linear-gradient(180deg, #d4ddec 0%, #b6c4da 100%);
+  border: 1px solid rgba(120, 130, 155, 0.34);
+  border-radius: 16px 16px 13px 13px;
+  box-shadow: inset 0 6px 10px rgba(255, 255, 255, 0.18), 0 5px 10px rgba(15, 23, 42, 0.12);
+}
+
+.mannequin-legs::before {
+  left: 4px;
+}
+
+.mannequin-legs::after {
+  right: 4px;
+}
+
+.mannequin-shoes {
+  position: absolute;
+  top: 304px;
+  left: 50%;
+  width: 106px;
+  height: 20px;
+  transform: translateX(-50%);
+  background: transparent;
+  z-index: 8;
+}
+
+.mannequin-shoes::before,
+.mannequin-shoes::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 48px;
+  height: 20px;
+  background: linear-gradient(180deg, #3a465c 0%, #1d2738 100%);
+  border-radius: 11px;
+  border: 1px solid rgba(16, 23, 36, 0.45);
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.12);
+}
+
+.mannequin-shoes::before {
+  left: 3px;
+}
+
+.mannequin-shoes::after {
+  right: 3px;
+}
+
+.mannequin-layer {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    inset 0 7px 12px rgba(255, 255, 255, 0.15),
+    inset 0 -9px 12px rgba(15, 23, 42, 0.24),
+    0 6px 10px rgba(15, 23, 42, 0.18);
+}
+
+.mannequin-layer.inner {
+  top: 118px;
+  width: 94px;
+  height: 76px;
+  border-radius: 24px 24px 16px 16px;
+  z-index: 11;
+}
+
+.mannequin-layer.outer {
+  top: 106px;
+  width: 130px;
+  height: 112px;
+  border-radius: 34px 34px 24px 24px;
+  z-index: 12;
+}
+
+.mannequin-layer.outer::before,
+.mannequin-layer.outer::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  width: 24px;
+  height: 82px;
+  background: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 14px;
+  box-shadow: inset 0 5px 8px rgba(255, 255, 255, 0.12), inset 0 -6px 8px rgba(15, 23, 42, 0.2);
+}
+
+.mannequin-layer.outer::before {
+  left: -14px;
+}
+
+.mannequin-layer.outer::after {
+  right: -14px;
+}
+
+.mannequin-layer.bottom {
+  top: 220px;
+  width: 98px;
+  height: 86px;
+  border-radius: 18px;
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.16) 45%, rgba(15, 23, 42, 0.14) 49%, rgba(15, 23, 42, 0.14) 51%, rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.12) 100%);
+  z-index: 11;
+}
+
+.mannequin-layer.shoes {
+  top: 304px;
+  width: 106px;
+  height: 20px;
+  border-radius: 12px;
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(15, 23, 42, 0.16) 49%, rgba(15, 23, 42, 0.16) 51%, rgba(255, 255, 255, 0.1) 52%, rgba(255, 255, 255, 0.1) 100%);
+  z-index: 13;
+}
+
+.mannequin-layer.accessories {
+  top: 100px;
+  width: 80px;
+  height: 12px;
+  border-radius: 8px;
+  z-index: 14;
+}
+
+/* 捏脸 - 体型 */
+.mannequin-wrap.body-slim .mannequin-torso {
+  width: 114px;
+  border-radius: 34px 34px 20px 20px;
+}
+
+.mannequin-wrap.body-slim .hero-left-arm {
+  left: 34px;
+}
+
+.mannequin-wrap.body-slim .hero-right-arm {
+  right: 34px;
+}
+
+.mannequin-wrap.body-slim .mannequin-legs {
+  width: 90px;
+}
+
+.mannequin-wrap.body-slim .mannequin-legs::before,
+.mannequin-wrap.body-slim .mannequin-legs::after {
+  width: 38px;
+}
+
+.mannequin-wrap.body-slim .hero-belt {
+  width: 98px;
+}
+
+.mannequin-wrap.body-slim .mannequin-layer.outer {
+  width: 118px;
+}
+
+.mannequin-wrap.body-slim .mannequin-layer.inner {
+  width: 88px;
+}
+
+.mannequin-wrap.body-slim .mannequin-layer.bottom {
+  width: 90px;
+}
+
+.mannequin-wrap.body-curvy .mannequin-torso {
+  width: 130px;
+  border-radius: 40px 40px 24px 24px;
+}
+
+.mannequin-wrap.body-curvy .hero-left-arm {
+  left: 28px;
+}
+
+.mannequin-wrap.body-curvy .hero-right-arm {
+  right: 28px;
+}
+
+.mannequin-wrap.body-curvy .mannequin-legs {
+  width: 104px;
+}
+
+.mannequin-wrap.body-curvy .mannequin-legs::before,
+.mannequin-wrap.body-curvy .mannequin-legs::after {
+  width: 45px;
+}
+
+.mannequin-wrap.body-curvy .hero-belt {
+  width: 114px;
+}
+
+.mannequin-wrap.body-curvy .mannequin-layer.outer {
+  width: 136px;
+}
+
+.mannequin-wrap.body-curvy .mannequin-layer.inner {
+  width: 102px;
+}
+
+.mannequin-wrap.body-curvy .mannequin-layer.bottom {
+  width: 104px;
+}
+
+/* 捏脸 - 脸型 */
+.mannequin-head.shape-round {
+  border-radius: 34px 34px 30px 30px;
+}
+
+.mannequin-head.shape-square {
+  border-radius: 24px;
+}
+
+.mannequin-head.shape-heart {
+  border-radius: 34px 34px 26px 26px;
+}
+
+.mannequin-head.shape-heart::after {
+  top: 43px;
+}
+
+/* 捏脸 - 发型 */
+.hero-hair.style-buzz {
+  top: -2px;
+  left: 2px;
+  right: 2px;
+  height: 18px;
+  border-radius: 16px 16px 10px 10px;
+}
+
+.hero-hair.style-buzz::after {
+  display: none;
+}
+
+.hero-hair.style-buzz::before {
+  display: none;
+}
+
+.hero-hair.style-short {
+  top: -4px;
+  left: -1px;
+  right: -1px;
+  height: 24px;
+  border-radius: 24px 24px 11px 12px;
+}
+
+.hero-hair.style-short::after {
+  width: 16px;
+  height: 7px;
+}
+
+.hero-hair.style-short::before {
+  width: 16px;
+  height: 8px;
+}
+
+.hero-hair.style-parted {
+  top: -6px;
+  left: -2px;
+  right: -2px;
+  height: 30px;
+}
+
+.hero-hair.style-parted::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 2px;
+  height: 18px;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+}
+
+.hero-hair.style-wavy {
+  top: -8px;
+  left: -4px;
+  right: -4px;
+  height: 34px;
+  border-radius: 30px 30px 18px 18px;
+}
+
+.hero-hair.style-wavy::after {
+  width: 24px;
+  height: 11px;
+}
+
+.hero-hair.style-wavy::before {
+  width: 26px;
+  height: 14px;
+}
+
+/* 捏脸 - 眼型 */
+.hero-eyes.style-almond {
+  height: 9px;
+  filter: saturate(1.1);
+}
+
+.hero-eyes.style-sharp {
+  height: 8px;
+  filter: contrast(1.2);
+}
+
+.hero-eyes.style-smile {
+  height: 7px;
+  top: 34px;
+  opacity: 0.92;
+}
+
+/* 捏脸 - 嘴型 */
+.hero-mouth.style-neutral {
+  border-radius: 0;
+  border-bottom-width: 2px;
+}
+
+.hero-mouth.style-soft-smile {
+  border-radius: 0 0 10px 10px;
+}
+
+.hero-mouth.style-smile {
+  width: 20px;
+  border-radius: 0 0 12px 12px;
+  border-bottom-width: 3px;
+}
+
+.hero-mouth.style-confident {
+  width: 16px;
+  border-radius: 0 0 8px 8px;
+  border-bottom-width: 2px;
+}

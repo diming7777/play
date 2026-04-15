@@ -1,0 +1,189 @@
+{
+  "name": "[Simple] Douyin 分享 → Telegram (mxnzp, no env)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 在这里填入你的 mxnzp 凭据、Telegram chatId 和抖音分享链接\nconst appId = 'YOUR_MXNZP_APP_ID';\nconst appSecret = 'YOUR_MXNZP_APP_SECRET';\nconst chatId = 'YOUR_TELEGRAM_CHAT_ID';\nconst urls = [\n  // 示例：替换为你的实际分享链接（可多条）\n  'https://v.douyin.com/REPLACE_1/',\n  // 'https://v.douyin.com/REPLACE_2/'\n].filter(Boolean);\n\nif (!appId || !appSecret || !chatId) {\n  throw new Error('请在 Input 参数节点中填写 appId/appSecret/chatId');\n}\n\nreturn urls.map(u => ({ json: { shareUrl: u, appId, appSecret, chatId } }));"
+      },
+      "id": "fn-input-params-1",
+      "name": "Input 参数 (在此填写)",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.mxnzp.com/api/douyin/video",
+        "jsonParameters": false,
+        "sendQuery": true,
+        "queryParametersUi": {
+          "parameter": [
+            {
+              "name": "url",
+              "value": "={{$json.shareUrl}}"
+            },
+            {
+              "name": "app_id",
+              "value": "={{$json.appId}}"
+            },
+            {
+              "name": "app_secret",
+              "value": "={{$json.appSecret}}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-mxnzp-parse-1",
+      "name": "mxnzp parse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        -420,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 期望响应：{ code:1, data:{ video_url, title } }\nconst out = [];\nfor (const item of items) {\n  const body = item.json;\n  const ok = body && (body.code === 1 || body.code === 200 || body.success === true);\n  const data = body && (body.data || body.result || body);\n  const video = data && (data.video_url || data.url || data.video || data.play);\n  const title = (data && (data.title || data.desc)) || '';\n  const chatId = item.binary ? undefined : (item.json.chatId || (item.prevJson && item.prevJson.chatId));\n}\n// 直接从上游拿 chatId（在 n8n 中，上一节点的同名字段会被保留）\nreturn items.map((item) => {\n  const body = item.json;\n  const ok = body && (body.code === 1 || body.code === 200 || body.success === true);\n  const data = body && (body.data || body.result || body);\n  const video = data && (data.video_url || data.url || data.video || data.play);\n  const title = (data && (data.title || data.desc)) || '';\n  const chatId = item.json.chatId || items[0].json.chatId;\n  if (!ok || !video) return null;\n  return { json: { videoUrl: video, title, chatId } };\n}).filter(Boolean);"
+      },
+      "id": "fn-pick-video-1",
+      "name": "Pick Video URL",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -180,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$json.videoUrl}}",
+        "responseFormat": "file",
+        "jsonParameters": false,
+        "options": {
+          "response": {
+            "binaryPropertyName": "data"
+          }
+        }
+      },
+      "id": "http-download-video-1",
+      "name": "Download Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        60,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendVideo",
+        "chatId": "={{$json.chatId}}",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "={{$json.title}}"
+        }
+      },
+      "id": "telegram-send-video-1",
+      "name": "Telegram: Send Video",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -20
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Input 参数 (在此填写)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input 参数 (在此填写)": {
+      "main": [
+        [
+          {
+            "node": "mxnzp parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "mxnzp parse": {
+      "main": [
+        [
+          {
+            "node": "Pick Video URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Video URL": {
+      "main": [
+        [
+          {
+            "node": "Download Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Send Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "staticData": {}
+}
+

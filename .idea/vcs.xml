@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$/Antigravity-Manager" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/Antigravity-Manager/src-tauri/target/debug/build/boring-sys2-394784ed66bd1ee3/out/boringssl" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/CLIProxyAPI" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/MCP/Flyworks MCP：免费且快速的零镜头口型同步工具/flyworks-mcp" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/MCP/The Verge News MCP 服务器/verge-news-mcp" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/MCP/xiaohongshu-mcp" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/SadTalker" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/Zhihu_short_stories" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/claw-code" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/cr_mcp" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/create_cartoon" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/douyin" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/email_kg" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/my_wangzhan" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/news" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/openclaw" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/person_song" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/qiushi-skill" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/sora" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/story-cartoon" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/suno" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/wflong" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/wr/wr.do" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/zhangxuefeng-skill" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/制作漫画" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/学校交友网站" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/新故事/AI-automatically-generates-novels" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/智能耳机" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/沙die风味漫画" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/爬取知乎文章" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/自动化邮件脚本" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/长篇小说" vcs="Git" />
+  </component>
+</project>

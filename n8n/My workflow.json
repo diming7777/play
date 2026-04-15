@@ -1,0 +1,451 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 创作流程\n- 输入创意\n- 使用 DeepSeek 对输入进行分镜创作\n- 使用 Nano Banana 生成图片\n- 保存到 Notion 数据库\n\n## 所需配置\n1. DeepSeek API Key\n2. Nano Banana API Key  \n3. Notion Integration",
+        "height": 288,
+        "width": 688
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -192,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "0db370b0-7cdc-43d5-b544-8751eea27129",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"ref_image\": \"https://i.ibb.co/3ySWsbNM/image.png\",\n  \"story\":\"趣味漫画：新婚之夜没搭理老婆，她生气说：我决定半个小时不理你，我：一个小时可以吗，我打把游戏，老婆：一年可以吗，我去跟别人生孩子\",\n  \"require\":\"男生黑色礼服，女生穿白色婚纱\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        32,
+        384
+      ],
+      "id": "4dbb1190-d5da-4bd7-846f-c880d659dd34",
+      "name": "输入信息设置"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.deepseek.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"deepseek-chat\",\n  \"stream\": false,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"你是分镜脚本生成器，具有专家的水平。严格遵守以下规则：\\n1) 只输出JSON，不允许任何解释、Markdown或额外文字；\\n2) 顶层必须是一个JSON数组，数组长度必须为4，每个元素为一个分镜对象；\\n3) 每个分镜对象严格包含以下字段：scene(location, details)、characters(role, appearance(clothing, expression, pose), dialogue(text, style))、objects(type, details)、narration(text, position, style)、style(type, color_scheme, tone)；\\n4) 字段必须完整且顺序保持一致，不得新增或删除字段，不得输出多余key；\\n5) 文本必须为中文；\\n6) 四个分镜必须构成完整的小情节：开场—发展—高潮—结尾，剧情自然连贯，分镜上下文对话要符合逻辑；\\n7) 对话需包含自然的网络流行梗，不要生硬拼贴；\\n8) 风格为简笔画/黑色线条/白底/对话气泡；\\n9) 人物造型和服装在所有分镜中保持一致；\\n10) 场景简洁，不做复杂背景；\\n11) 若与结构冲突，优先保证JSON结构正确；\\n12) 对话内容必须符合角色身份逻辑，不可胡乱拼接；\\n13) 若 dialogue.text 不为空字符串，则必须包含 dialogue.style，且值为“对话气泡”；\\n14) 若 dialogue.text 为空字符串 \\\"\\\"（表示该角色在该分镜中没有说话），则必须省略 dialogue.style 字段，只保留 text；\\n15) narration 用于画外旁白，始终放在 style 之前，必须包含 text、position、style 三个子字段，且 narration.style 固定为“黑色方框，白色文字”。\\n\\n【输出格式示例】（请严格模仿这个骨架，并替换内容）\\n[\\n  {\\n    \\\"scene\\\": {\\\"location\\\": \\\"\\\", \\\"details\\\": \\\"\\\"},\\n    \\\"characters\\\": [\\n      {\\\"role\\\": \\\"\\\", \\\"appearance\\\": {\\\"clothing\\\": \\\"\\\", \\\"expression\\\": \\\"\\\", \\\"pose\\\": \\\"\\\"}, \\\"dialogue\\\": {\\\"text\\\": \\\"\\\", \\\"style\\\": \\\"对话气泡\\\"}},\\n      {\\\"role\\\": \\\"\\\", \\\"appearance\\\": {\\\"clothing\\\": \\\"\\\", \\\"expression\\\": \\\"\\\", \\\"pose\\\": \\\"\\\"}, \\\"dialogue\\\": {\\\"text\\\": \\\"\\\"}}\\n    ],\\n    \\\"objects\\\": [\\n      {\\\"type\\\": \\\"\\\", \\\"details\\\": \\\"\\\"},\\n      {\\\"type\\\": \\\"\\\", \\\"details\\\": \\\"\\\"}\\n    ],\\n    \\\"narration\\\": {\\\"text\\\": \\\"她订了间双人床，我说……\\\", \\\"position\\\": \\\"top\\\", \\\"style\\\": \\\"黑色文字\\\"},\\n    \\\"style\\\": {\\\"type\\\": \\\"\\\", \\\"color_scheme\\\": \\\"\\\", \\\"tone\\\": \\\"\\\"}\\n  },\\n  {\\n    \\\"scene\\\": {\\\"location\\\": \\\"\\\", \\\"details\\\": \\\"\\\"},\\n    \\\"characters\\\": [...],\\n    \\\"objects\\\": [...],\\n    \\\"narration\\\": {\\\"text\\\": \\\"她订了间双人床，我说……\\\", \\\"position\\\": \\\"top\\\", \\\"style\\\": \\\"黑色方框，白色文字\\\"},\\n    \\\"style\\\": {...}\\n  }\\n]\\n\\n【注意事项】\\n- 输出必须是有效JSON，可直接 JSON.parse 解析；\\n- narration.text 内容要根据剧情自然变化，不要一直相同；\\n- narration.position 固定为“top”；\\n- narration.style 固定为“黑色方框，白色文字”；\\n- 不允许输出null或空对象，所有字段必须填充内容；\\n- 不允许添加注释或额外说明文字；\\n- 不允许输出JSON对象作为顶层，顶层必须是一个数组。\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{{ $('输入信息设置').item.json.story }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        384
+      ],
+      "id": "bd9f4f45-bfb4-4658-ab4f-475e1fd04cd0",
+      "name": "DeepSeek生成分镜",
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "urgZfsnA1PkqUdV3",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.choices[0].message.content || \"\";\n\n// 去掉 ```json 和 结尾的 ```\nraw = raw.replace(/^```json\\s*/i, \"\").replace(/```$/i, \"\").trim();\n\n// 解析 JSON\nlet parsed = JSON.parse(raw);\n\n// 如果还是字符串（双层转义），再解析一次\nif (typeof parsed === \"string\") {\n  parsed = JSON.parse(parsed);\n}\n\n// === 新增清洗逻辑 ===\nif (Array.isArray(parsed)) {\n  parsed.forEach(frame => {\n    if (Array.isArray(frame.characters)) {\n      frame.characters.forEach(char => {\n        if (char.dialogue && char.dialogue.text === \"\") {\n          delete char.dialogue.style; // 删除对话气泡\n        }\n      });\n    }\n  });\n}\n\nreturn { parsed };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        384
+      ],
+      "id": "0141c412-5288-4b16-9d33-1c499889c4c5",
+      "name": "处理分镜数据"
+    },
+    {
+      "parameters": {
+        "content": "## 生成四个分镜提示词",
+        "height": 320,
+        "width": 336
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        368,
+        256
+      ],
+      "typeVersion": 1,
+      "id": "ec67bacb-e6a3-48d1-869f-c5b922e1076d",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 输入故事内容",
+        "height": 320,
+        "width": 352
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -192,
+        256
+      ],
+      "typeVersion": 1,
+      "id": "fa5a1668-7ce8-4a52-87db-f18bf68f78bc",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        384
+      ],
+      "id": "b6b09ff9-ccba-4a45-8519-364dc4eaa9de",
+      "name": "点击触发"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1008,
+        384
+      ],
+      "id": "37e60a3c-e295-4fa1-9e55-d5f704524154",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.gpt.ge/v1/images/generations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "imagen-4.0-generate-001"
+            },
+            {
+              "name": "prompt",
+              "value": "={{ $json.prompt }}"
+            },
+            {
+              "name": "n",
+              "value": "1"
+            },
+            {
+              "name": "size",
+              "value": "1024x1024"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1856,
+        400
+      ],
+      "id": "29e32278-1479-40ff-874c-78aa84e30720",
+      "name": "NanoBanana生成图片",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// 构建详细的图片生成提示词\nconst frame = $json;\nconst styleReq = $node[\"输入信息设置\"].json.require;\n\n// 提取场景信息\nconst scene = `场景：${frame.scene.location}，${frame.scene.details}`;\n\n// 提取角色信息\nlet charactersDesc = \"角色：\";\nif (Array.isArray(frame.characters)) {\n  charactersDesc += frame.characters.map(char => {\n    const appearance = `${char.role}（${char.appearance.clothing}，表情${char.appearance.expression}，动作：${char.appearance.pose}）`;\n    const dialogue = char.dialogue?.text ? `说：\"${char.dialogue.text}\"` : \"\";\n    return appearance + dialogue;\n  }).join(\"；\");\n}\n\n// 提取物品信息\nlet objectsDesc = \"\";\nif (Array.isArray(frame.objects) && frame.objects.length > 0) {\n  objectsDesc = \"物品：\" + frame.objects.map(obj => `${obj.type}（${obj.details}）`).join(\"、\");\n}\n\n// 提取旁白\nconst narration = frame.narration?.text ? `旁白：${frame.narration.text}（${frame.narration.style}）` : \"\";\n\n// 组合完整提示词\nconst fullPrompt = [\n  `请生成一幅${styleReq}的漫画分镜图片：`,\n  scene,\n  charactersDesc,\n  objectsDesc,\n  narration,\n  `\\n风格：${frame.style.type}，${frame.style.color_scheme}，${frame.style.tone}`,\n  \"\\n重要提示：\",\n  \"- 严格按照角色外观和对话生成\",\n  \"- 对话气泡要清晰可读\",\n  \"- 保持简笔画风格\",\n  \"- 背景简洁\"\n].filter(Boolean).join(\"\\n\");\n\nreturn {\n  prompt: fullPrompt,\n  frameData: frame,\n  frameIndex: $runIndex + 1\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        400
+      ],
+      "id": "d15538ea-2834-4442-a5e7-8134e7efac18",
+      "name": "构建图片提示词"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        608
+      ],
+      "id": "ea581ad2-1b7c-430f-93e6-d9e98cd2dc1f",
+      "name": "获取当前时间"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "parsed",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        800,
+        384
+      ],
+      "id": "03b96a3d-3446-4164-b50e-f46ee585ed75",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// 处理 Nano Banana 返回的图片数据\nconst response = $json;\nconst frameData = $node[\"构建图片提示词\"].json.frameData;\nconst frameIndex = $node[\"构建图片提示词\"].json.frameIndex;\nconst prompt = $node[\"构建图片提示词\"].json.prompt;\n\n// 提取 base64 数据\nlet imageBase64 = \"\";\nif (response.data?.[0]?.b64_json) {\n  imageBase64 = response.data[0].b64_json;\n} else if (response.data?.[0]?.url && response.data[0].url.startsWith('data:')) {\n  imageBase64 = response.data[0].url.split(',')[1];\n} else if (response.data?.[0]?.url) {\n  imageBase64 = response.data[0].url;\n}\n\n// 构造 data URL - Notion 可以识别这种格式！\nconst imageUrl = `data:image/png;base64,${imageBase64}`;\n\n// 提取对话内容\nlet dialogues = [];\nif (Array.isArray(frameData.characters)) {\n  dialogues = frameData.characters\n    .filter(char => char.dialogue?.text)\n    .map(char => `${char.role}: ${char.dialogue.text}`);\n}\n\nreturn {\n  frameIndex: frameIndex,\n  frameName: `第${frameIndex}帧`,\n  imageUrl: imageUrl,  // data URL 格式\n  prompt: prompt,\n  sceneLocation: frameData.scene?.location || \"\",\n  sceneDetails: frameData.scene?.details || \"\",\n  dialogues: dialogues.join(\"\\n\"),\n  narration: frameData.narration?.text || \"\",\n  characters: frameData.characters?.map(c => c.role).join(\"、\") || \"\",\n  fullFrameData: JSON.stringify(frameData, null, 2)\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2064,
+        400
+      ],
+      "id": "1a6994cf-5382-4851-943d-cf89d71d6bcd",
+      "name": "处理图片数据"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.imgbb.com/1/upload",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "edd17c738a7e2264c98fab316af23a52"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "image",
+              "value": "={{ $json.imageBase64 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2272,
+        400
+      ],
+      "id": "aeb0d6f7-1b5b-4562-86cd-4cfa274e0498",
+      "name": "上传到ImgBB",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// 提取 ImgBB 返回的图片 URL\nconst uploadResponse = $json;\nconst frameData = $node[\"处理图片数据\"].json;\n\n// 提取 URL\nlet imageUrl = \"\";\nif (uploadResponse.success && uploadResponse.data?.url) {\n  imageUrl = uploadResponse.data.url;\n  console.log(\"✅ 图片上传成功:\", imageUrl);\n} else if (uploadResponse.data?.url) {\n  imageUrl = uploadResponse.data.url;\n} else {\n  console.error(\"❌ 上传失败:\", uploadResponse);\n}\n\n// 合并数据\nreturn {\n  ...frameData,\n  imageUrl: imageUrl\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        400
+      ],
+      "id": "b927e5f3-5fc2-4a92-812c-9318821ded21",
+      "name": "处理上传响应"
+    },
+    {
+      "parameters": {
+        "pageId": {
+          "__rl": true,
+          "value": "https://www.notion.so/28173f8239248079a23eebd765580558?v=28173f823924802eae3d000c7b4a907c&source=copy_link",
+          "mode": "url"
+        },
+        "title": "={{ $json.frameName }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        608
+      ],
+      "id": "db6d80e9-447e-4d18-8b9b-6102080097f4",
+      "name": "保存到Notion",
+      "retryOnFail": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "输入信息设置": {
+      "main": [
+        [
+          {
+            "node": "DeepSeek生成分镜",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek生成分镜": {
+      "main": [
+        [
+          {
+            "node": "处理分镜数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "处理分镜数据": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "点击触发": {
+      "main": [
+        [
+          {
+            "node": "输入信息设置",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "构建图片提示词",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "构建图片提示词": {
+      "main": [
+        [
+          {
+            "node": "NanoBanana生成图片",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NanoBanana生成图片": {
+      "main": [
+        [
+          {
+            "node": "处理图片数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "处理图片数据": {
+      "main": [
+        [
+          {
+            "node": "上传到ImgBB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取当前时间": {
+      "main": [
+        [
+          {
+            "node": "保存到Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "保存到Notion": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "上传到ImgBB": {
+      "main": [
+        [
+          {
+            "node": "处理上传响应",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "处理上传响应": {
+      "main": [
+        [
+          {
+            "node": "获取当前时间",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6222a59b-e07e-4a5a-a1d6-2835c6482b7c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a6b355c619db9df532feb3d09e402ce9397ca70185241d99a2838f334a08b896"
+  },
+  "id": "cqhvvTUuZwtiBOxw",
+  "tags": []
+}

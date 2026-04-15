@@ -1,0 +1,252 @@
+:root {
+  --bg: #f7f0e6;
+  --ink: #182438;
+  --muted: #4f6178;
+  --panel: rgba(255, 255, 255, 0.86);
+  --stroke: rgba(24, 36, 56, 0.14);
+  --primary-a: #0b8373;
+  --primary-b: #de6a31;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  color: var(--ink);
+  background: radial-gradient(circle at 8% 6%, #fff4d9 0, var(--bg) 56%, #e8ddc9 100%);
+  padding: 20px;
+}
+
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(130deg, rgba(14, 131, 115, 0.14), transparent 34%),
+    linear-gradient(310deg, rgba(222, 106, 49, 0.12), transparent 40%);
+  opacity: 0.9;
+}
+
+.top,
+.shell {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.auth-panel {
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 10px 24px rgba(24, 36, 56, 0.08);
+  padding: 10px 12px;
+}
+
+.auth-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.auth-row label {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #26435f;
+}
+
+.auth-row input {
+  min-width: 280px;
+  min-height: 36px;
+  border-radius: 9px;
+  border: 1px solid rgba(24, 36, 56, 0.22);
+  background: rgba(255, 255, 255, 0.9);
+  padding: 8px 10px;
+}
+
+.auth-row input:focus {
+  outline: 2px solid rgba(11, 131, 115, 0.36);
+  outline-offset: 1px;
+}
+
+.top-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.back-link {
+  display: inline-block;
+  text-decoration: none;
+  color: #1b3e63;
+  font-weight: 700;
+  border: 1px solid rgba(27, 62, 99, 0.2);
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.db-status {
+  border-radius: 999px;
+  background: rgba(24, 36, 56, 0.1);
+  padding: 7px 12px;
+  font-size: 0.84rem;
+}
+
+.shell {
+  display: grid;
+  gap: 12px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  box-shadow: 0 14px 30px rgba(24, 36, 56, 0.12);
+  padding: 16px;
+}
+
+.intro h1 {
+  margin: 6px 0 8px;
+  line-height: 1.2;
+}
+
+.intro p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.78rem;
+  color: #0d685d;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+button {
+  font: inherit;
+}
+
+.toolbar button,
+.primary {
+  border: 1px solid rgba(24, 36, 56, 0.22);
+  background: rgba(255, 255, 255, 0.86);
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+#save-auth,
+#clear-auth {
+  border: 1px solid rgba(24, 36, 56, 0.22);
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 9px;
+  min-height: 36px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+#save-auth:hover,
+#clear-auth:hover {
+  background: rgba(13, 104, 93, 0.12);
+}
+
+.toolbar button:hover {
+  background: rgba(13, 104, 93, 0.1);
+}
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  min-height: 360px;
+  border-radius: 12px;
+  border: 1px solid rgba(24, 36, 56, 0.2);
+  background: rgba(255, 255, 255, 0.86);
+  color: #1d2c41;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  padding: 12px;
+  resize: vertical;
+}
+
+textarea:focus {
+  outline: 2px solid rgba(11, 131, 115, 0.36);
+  outline-offset: 1px;
+}
+
+.action-row {
+  margin-top: 10px;
+}
+
+.primary {
+  background: linear-gradient(145deg, var(--primary-b), #c24d1d);
+  border: 0;
+  color: #fff8f1;
+  font-weight: 700;
+}
+
+.primary:hover {
+  filter: brightness(1.04);
+}
+
+.result-box {
+  margin: 0;
+  background: rgba(20, 33, 51, 0.92);
+  color: #d6f5ee;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 12px;
+  min-height: 120px;
+  overflow: auto;
+}
+
+@media (max-width: 840px) {
+  body {
+    padding: 12px;
+  }
+
+  .top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .auth-row input {
+    min-width: 100%;
+    width: 100%;
+  }
+
+  textarea {
+    min-height: 280px;
+  }
+}

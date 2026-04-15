@@ -1,0 +1,549 @@
+{
+  "name": "n8n_auto_website",
+  "nodes": [
+    {
+      "parameters": {
+        "fieldToSplitOut": "articles",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        760,
+        60
+      ],
+      "id": "9791544a-170d-4388-b340-674aed03c611",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        40,
+        320
+      ],
+      "id": "5a25ccde-1f6b-451a-baff-5de6c51361d2",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-preview-04-17-thinking",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        420,
+        480
+      ],
+      "id": "39d11f3c-e658-4d76-a4ad-09a99454b5c0",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "rHMU95rSMNXkxbKM",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"title\": \"博客标题\",\n  \"content\": \"博客内容\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        480
+      ],
+      "id": "acf7a593-1e89-4a42-a27b-5f01af4ae231",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        700
+      ],
+      "id": "aa4dadbb-96a1-4560-910d-806123cf3d4d",
+      "name": "Wait",
+      "webhookId": "45436987-1fbe-4a37-9ae0-a56210891dd4"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        60,
+        60
+      ],
+      "id": "cabf86fb-8e6b-477d-8a0b-21ea9d61dc8d",
+      "name": "定时执行"
+    },
+    {
+      "parameters": {
+        "url": "https://newsapi.org/v2/everything",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "artificial+intelligence"
+            },
+            {
+              "name": "lang",
+              "value": "en"
+            },
+            {
+              "name": "pageSize",
+              "value": "5"
+            },
+            {
+              "name": "apikey"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        60
+      ],
+      "id": "d63bc07b-413a-4e19-a313-eb6d8315d7b0",
+      "name": "获取AI新闻"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"Content-Type\": \"application/json\",\n  \"Authorization\": \"Bearer tvly-dev-k...\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.title }}\",\n  \"search_depth\": \"advanced\", \n  \"include_answer\": true,\n  \"include_raw_content\": false,\n  \"max_results\": 5 \n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        320
+      ],
+      "id": "cce64a17-2868-4207-a6ea-be1454add005",
+      "name": "搜索资料"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "按照要求生成文章",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=你是一位资深的博客写手，擅长将新闻内容转化为引人入胜、具有原创性的文章。你拥有独到的视角，能够对新闻事件进行深入剖析，撰写完全原创、不抄袭的博文。\n\n请根据以下5篇新闻内容，撰写一篇800~1000字的，中文原创博客文章：\n    -标题#1：{{ $json.results[0].title }}\n    -内容#1：{{ $json.results[0].content }}\n\n    -标题#2：{{ $json.results[1].title }}\n    -内容#2：{{ $json.results[1].content }}\n\n    -标题#3：{{ $json.results[2].title }}\n    -内容#3：{{ $json.results[2].content }}\n\n    -标题#4：{{ $json.results[3].title }}\n    -内容#4：{{ $json.results[3].content }}\n\n    -标题#5：{{ $json.results[4].title }}\n    -内容#5：{{ $json.results[4].content }}\n\n写作要求如下：\n    -创作一个独特、有吸引力的标题\n    -正文共 5 段文字，每段用 <p> 标签包裹，结构清晰\n    -内容必须完全原创，不可照搬原文中的句子或短语\n    -融入你自己的分析、观点与思考\n    -结尾需有一个富有思考性的总结段落\n    -以格式规范的 JSON 输出结果，不要使用反引号\n\n最终结果返回一个合法的JSON，且仅包含 title 和 content 两个字段：  \n{\n  \"title\": \"博客标题\",\n  \"content\": \"博客内容\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        440,
+        320
+      ],
+      "id": "8dad325c-c559-4536-9adb-cf277fdc7d37",
+      "name": "生成文章"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "=生成一张专业的插图，主题为：{{ $json.output.title }}。\n\n插图应在视觉上，展现以下内容的核心主题与氛围：{{ $json.output.content }}。\n\n请确保画面具有专业性，并符合文章的整体风格与情感基调。",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        760,
+        320
+      ],
+      "id": "8fd6a20b-5eb4-49c9-ac4d-663201a979e5",
+      "name": "生成图片",
+      "credentials": {
+        "openAiApi": {
+          "id": "yHuhHEUBhf3Q6yft",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "resize",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 1,
+      "position": [
+        960,
+        440
+      ],
+      "id": "3de200aa-07d3-492e-989d-a04fd76b4def",
+      "name": "编辑图片"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gcbpckvz.ap-northeast-1.clawcloudrun.com/wp-json/wp/v2/media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "image/jpeg"
+            },
+            {
+              "name": "Content-Disposition",
+              "value": "attachment; filename=image.png"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        700
+      ],
+      "id": "779ea899-7f20-4e48-a703-adb347c2f1cf",
+      "name": "上传图片",
+      "credentials": {
+        "wordpressApi": {
+          "id": "l85lvcoi90ckLs0j",
+          "name": "Wordpress account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://gcbpckvz.ap-northeast-1.clawcloudrun.com/wp-json/wp/v2/media/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "title",
+              "value": "={{ $('生成文章').item.json.output.title }}"
+            },
+            {
+              "name": "alt_text",
+              "value": "={{ $('生成文章').item.json.output.title }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('生成文章').item.json.output.title }}"
+            },
+            {
+              "name": "description",
+              "value": "=这是一张用在下面这篇文章中的特色图片：\n{{ $('生成文章').item.json.output.title }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        700
+      ],
+      "id": "8f0f92c7-7eda-47b2-b2c9-0d7085c89821",
+      "name": "设置图片信息",
+      "credentials": {
+        "wordpressApi": {
+          "id": "l85lvcoi90ckLs0j",
+          "name": "Wordpress account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gcbpckvz.ap-northeast-1.clawcloudrun.com/wp-json/wp/v2/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "title",
+              "value": "={{ $('生成文章').item.json.output.title }}"
+            },
+            {
+              "name": "content",
+              "value": "={{ $('生成文章').item.json.output.content }}"
+            },
+            {
+              "name": "status",
+              "value": "=publish"
+            },
+            {
+              "name": "featured_media",
+              "value": "={{ $('上传图片').item.json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        620,
+        700
+      ],
+      "id": "6acbbd10-dfeb-4db9-b2ed-1e1ff0ec065f",
+      "name": "发布文章",
+      "credentials": {
+        "wordpressApi": {
+          "id": "l85lvcoi90ckLs0j",
+          "name": "Wordpress account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 定时获取AI新闻",
+        "height": 220,
+        "width": 1160,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "6986c4a8-094d-44c1-bb6d-59bb33bbf0d1",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 生成文章、图片",
+        "height": 380,
+        "width": 1160,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        260
+      ],
+      "typeVersion": 1,
+      "id": "0ceb8516-bb44-46a2-8d39-62902b4762b8",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 上传文章、图片",
+        "height": 260,
+        "width": 1160,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        680
+      ],
+      "typeVersion": 1,
+      "id": "f3b81421-bc20-47fa-b099-12fcea250c17",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "搜索资料",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "生成文章",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "生成文章",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "定时执行": {
+      "main": [
+        [
+          {
+            "node": "获取AI新闻",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取AI新闻": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "搜索资料": {
+      "main": [
+        [
+          {
+            "node": "生成文章",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "生成文章": {
+      "main": [
+        [
+          {
+            "node": "生成图片",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "生成图片": {
+      "main": [
+        [
+          {
+            "node": "编辑图片",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "编辑图片": {
+      "main": [
+        [
+          {
+            "node": "上传图片",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "上传图片": {
+      "main": [
+        [
+          {
+            "node": "设置图片信息",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "设置图片信息": {
+      "main": [
+        [
+          {
+            "node": "发布文章",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "发布文章": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f71a5b34-30d3-4454-9361-5f300053b92a",
+  "meta": {
+    "instanceId": "842e089ebeca6cebf71676a6a2ba2cddf5a9039b264a25f6a7ee9230b3376b1b"
+  },
+  "id": "MXrzadZDWWAY7x4L",
+  "tags": []
+}

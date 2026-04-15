@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Account Panel</title>
+    <style>
+      :root {
+        --bg: #f5f7fb;
+        --card: #ffffff;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --primary: #2563eb;
+        --danger: #dc2626;
+        --ok: #16a34a;
+        --border: #e5e7eb;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: radial-gradient(circle at top right, #dbeafe, var(--bg) 40%);
+        color: var(--text);
+      }
+      .wrap {
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+        padding: 20px;
+      }
+      h1 { margin: 0 0 6px; font-size: 24px; }
+      .muted { color: var(--muted); font-size: 14px; }
+      .row { display: flex; gap: 12px; flex-wrap: wrap; }
+      input, button {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 14px;
+      }
+      input { flex: 1; min-width: 280px; }
+      button {
+        cursor: pointer;
+        background: var(--primary);
+        color: #fff;
+        border: 0;
+      }
+      button.secondary { background: #111827; }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      .mt { margin-top: 16px; }
+      .grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+      .box {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        background: #fff;
+      }
+      .code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 13px;
+        background: #f3f4f6;
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+      .ok { color: var(--ok); }
+      .err { color: var(--danger); }
+      table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+      th, td { text-align: left; border-bottom: 1px solid var(--border); padding: 8px 4px; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <h1>User Panel</h1>
+        <div class="muted">Only quota view and account switch are available.</div>
+
+        <div class="row mt">
+          <input id="apiKey" type="password" placeholder="Enter your user API key (sk-...)" />
+          <button id="loginBtn">Login</button>
+          <button id="logoutBtn" class="secondary">Logout</button>
+        </div>
+
+        <div id="status" class="mt muted">Not logged in.</div>
+
+        <div id="panel" class="mt hidden">
+          <div class="grid">
+            <div class="box">
+              <div class="muted">Current Account</div>
+              <div id="accountAlias" class="code">-</div>
+            </div>
+            <div class="box">
+              <div class="muted">Switch Limit</div>
+              <div id="switchLimit" class="code">-</div>
+              <div class="muted mt">Next Switch Time</div>
+              <div id="nextSwitchAt" class="code">-</div>
+            </div>
+          </div>
+
+          <div class="row mt">
+            <button id="refreshBtn" class="secondary">Refresh Quota</button>
+            <button id="switchBtn">Switch Account</button>
+          </div>
+
+          <div class="mt">
+            <div class="muted">Quota Models</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Remaining</th>
+                  <th>Reset Time</th>
+                </tr>
+              </thead>
+              <tbody id="quotaRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const storageKey = "abv_user_api_key";
+      const statusEl = document.getElementById("status");
+      const panelEl = document.getElementById("panel");
+      const apiKeyEl = document.getElementById("apiKey");
+      const loginBtn = document.getElementById("loginBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const switchBtn = document.getElementById("switchBtn");
+      const accountAliasEl = document.getElementById("accountAlias");
+      const switchLimitEl = document.getElementById("switchLimit");
+      const nextSwitchAtEl = document.getElementById("nextSwitchAt");
+      const quotaRowsEl = document.getElementById("quotaRows");
+
+      function fmtTs(ts) {
+        if (!ts) return "-";
+        return new Date(ts * 1000).toLocaleString();
+      }
+
+      function setStatus(text, type) {
+        statusEl.textContent = text;
+        statusEl.className = type === "error" ? "mt err" : type === "ok" ? "mt ok" : "mt muted";
+      }
+
+      function getApiKey() {
+        return sessionStorage.getItem(storageKey) || "";
+      }
+
+      async function call(path, method = "GET") {
+        const key = getApiKey();
+        if (!key) throw new Error("Missing API key");
+        const res = await fetch(path, {
+          method,
+          headers: {
+            Authorization: `Bearer ${key}`,
+            "x-api-key": key,
+          },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = data.error || data.message || `HTTP ${res.status}`;
+          throw new Error(msg);
+        }
+        return data;
+      }
+
+      function renderQuota(data) {
+        panelEl.classList.remove("hidden");
+        accountAliasEl.textContent = data.accountAlias || "-";
+        const sw = data.switch || {};
+        switchLimitEl.textContent = `${sw.remainingSwitchesToday ?? 0}/${sw.dailyLimit ?? 0}`;
+        nextSwitchAtEl.textContent = fmtTs(sw.nextSwitchAt);
+
+        const rows = (data.quota?.models || [])
+          .map((m) => `<tr><td>${m.name}</td><td>${m.percentage}%</td><td>${m.resetTime || "-"}</td></tr>`)
+          .join("");
+        quotaRowsEl.innerHTML = rows || `<tr><td colspan="3" class="muted">No quota data</td></tr>`;
+      }
+
+      async function refreshQuota() {
+        try {
+          setStatus("Loading quota...", "muted");
+          const data = await call("/user/me/quota");
+          renderQuota(data);
+          setStatus("Quota loaded.", "ok");
+        } catch (e) {
+          setStatus(String(e.message || e), "error");
+        }
+      }
+
+      async function switchAccount() {
+        try {
+          switchBtn.disabled = true;
+          setStatus("Switching account...", "muted");
+          const data = await call("/user/me/switch-account", "POST");
+          renderQuota(data);
+          setStatus("Switched successfully.", "ok");
+        } catch (e) {
+          setStatus(String(e.message || e), "error");
+        } finally {
+          switchBtn.disabled = false;
+        }
+      }
+
+      loginBtn.addEventListener("click", async () => {
+        const key = apiKeyEl.value.trim();
+        if (!key) {
+          setStatus("Please enter API key.", "error");
+          return;
+        }
+        sessionStorage.setItem(storageKey, key);
+        await refreshQuota();
+      });
+
+      logoutBtn.addEventListener("click", () => {
+        sessionStorage.removeItem(storageKey);
+        panelEl.classList.add("hidden");
+        quotaRowsEl.innerHTML = "";
+        setStatus("Logged out.", "muted");
+      });
+
+      refreshBtn.addEventListener("click", refreshQuota);
+      switchBtn.addEventListener("click", switchAccount);
+
+      const cached = getApiKey();
+      if (cached) {
+        apiKeyEl.value = cached;
+        refreshQuota();
+      }
+    </script>
+  </body>
+</html>

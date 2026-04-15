@@ -1,0 +1,481 @@
+{
+  "name": "AI漫画生成Pro版本",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 创作流程\n- 输入创意\n- 利用AI，对输入，进行分镜创作\n- 利用字节的seedream，图生图，输出图片\n- 获取图片下载链接\n- 图床使用的是imgbb：https://imgbb.com/\n- api网站：\n  1. https://yunwu.ai/\n  2. https://api.lightai.io/",
+        "height": 288,
+        "width": 688
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -400,
+        144
+      ],
+      "typeVersion": 1,
+      "id": "e28e4842-7fbe-408f-a3fa-ffef816ba44a",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"ref_image\": \"https://i.ibb.co/3ySWsbNM/image.png\",\n  \"story\":\"趣味漫画：新婚之夜没搭理老婆，她生气说：我决定半个小时不理你，我：一个小时可以吗，我打把游戏，老婆：一年可以吗，我去跟别人生孩子\",\n  \"require\":\"男生黑色礼服，女生穿白色婚纱\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -176,
+        592
+      ],
+      "id": "6a2d0ac6-591a-4716-92bb-00f329d97853",
+      "name": "输入信息设置"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.lightai.io/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o\",\n  \"stream\": false,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"你是分镜脚本生成器，具有专家的水平。严格遵守以下规则：\\n1) 只输出JSON，不允许任何解释、Markdown或额外文字；\\n2) 顶层必须是一个JSON数组，数组长度必须为4或5，每个元素为一个分镜对象；\\n3) 每个分镜对象严格包含以下字段：scene(location, details)、characters(role, appearance(clothing, expression, pose), dialogue(text, style))、objects(type, details)、narration(text, position, style)、style(type, color_scheme, tone)；\\n4) 字段必须完整且顺序保持一致，不得新增或删除字段，不得输出多余key；\\n5) 文本必须为中文；\\n6) 四至五个分镜必须构成完整的小情节：开场—发展—高潮—结尾，剧情自然连贯，分镜上下文对话要符合逻辑；\\n7) 对话需包含自然的网络流行梗，不要生硬拼贴；\\n8) 风格为简笔画/黑色线条/白底/对话气泡；\\n9) 人物造型和服装在所有分镜中保持一致；\\n10) 场景简洁，不做复杂背景；\\n11) 若与结构冲突，优先保证JSON结构正确；\\n12) 对话内容必须符合角色身份逻辑，不可胡乱拼接；\\n13) 若 dialogue.text 不为空字符串，则必须包含 dialogue.style，且值为“对话气泡”；\\n14) 若 dialogue.text 为空字符串 \\\"\\\"（表示该角色在该分镜中没有说话），则必须省略 dialogue.style 字段，只保留 text；\\n15) narration 用于画外旁白，始终放在 style 之前，必须包含 text、position、style 三个子字段，且 narration.style 固定为“黑色方框，白色文字”。\\n\\n【输出格式示例】（请严格模仿这个骨架，并替换内容）\\n[\\n  {\\n    \\\"scene\\\": {\\\"location\\\": \\\"\\\", \\\"details\\\": \\\"\\\"},\\n    \\\"characters\\\": [\\n      {\\\"role\\\": \\\"\\\", \\\"appearance\\\": {\\\"clothing\\\": \\\"\\\", \\\"expression\\\": \\\"\\\", \\\"pose\\\": \\\"\\\"}, \\\"dialogue\\\": {\\\"text\\\": \\\"\\\", \\\"style\\\": \\\"对话气泡\\\"}},\\n      {\\\"role\\\": \\\"\\\", \\\"appearance\\\": {\\\"clothing\\\": \\\"\\\", \\\"expression\\\": \\\"\\\", \\\"pose\\\": \\\"\\\"}, \\\"dialogue\\\": {\\\"text\\\": \\\"\\\"}}\\n    ],\\n    \\\"objects\\\": [\\n      {\\\"type\\\": \\\"\\\", \\\"details\\\": \\\"\\\"},\\n      {\\\"type\\\": \\\"\\\", \\\"details\\\": \\\"\\\"}\\n    ],\\n    \\\"narration\\\": {\\\"text\\\": \\\"她订了间双人床，我说……\\\", \\\"position\\\": \\\"top\\\", \\\"style\\\": \\\"黑色文字\\\"},\\n    \\\"style\\\": {\\\"type\\\": \\\"\\\", \\\"color_scheme\\\": \\\"\\\", \\\"tone\\\": \\\"\\\"}\\n  },\\n  {\\n    \\\"scene\\\": {\\\"location\\\": \\\"\\\", \\\"details\\\": \\\"\\\"},\\n    \\\"characters\\\": [...],\\n    \\\"objects\\\": [...],\\n    \\\"narration\\\": {\\\"text\\\": \\\"她订了间双人床，我说……\\\", \\\"position\\\": \\\"top\\\", \\\"style\\\": \\\"黑色方框，白色文字\\\"},\\n    \\\"style\\\": {...}\\n  }\\n]\\n\\n【注意事项】\\n- 输出必须是有效JSON，可直接 JSON.parse 解析；\\n- narration.text 内容要根据剧情自然变化，不要一直相同；\\n- narration.position 固定为“top”；\\n- narration.style 固定为“黑色方框，白色文字”；\\n- 不允许输出null或空对象，所有字段必须填充内容；\\n- 不允许添加注释或额外说明文字；\\n- 不允许输出JSON对象作为顶层，顶层必须是一个数组。\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{{ $('输入信息设置').item.json.story }}\"\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        192,
+        592
+      ],
+      "id": "5fca5cc7-7902-4bf1-9d0c-71151747a690",
+      "name": "生成分镜提示词",
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Vj4AFZ1dkjRZlHl3",
+          "name": "LightAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.choices[0].message.content || \"\";\n\n// 去掉 ```json 和 结尾的 ```\nraw = raw.replace(/^```json\\s*/i, \"\").replace(/```$/i, \"\").trim();\n\n// 解析 JSON\nlet parsed = JSON.parse(raw);\n\n// 如果还是字符串（双层转义），再解析一次\nif (typeof parsed === \"string\") {\n  parsed = JSON.parse(parsed);\n}\n\n// === 新增清洗逻辑 ===\nif (Array.isArray(parsed)) {\n  parsed.forEach(frame => {\n    if (Array.isArray(frame.characters)) {\n      frame.characters.forEach(char => {\n        if (char.dialogue && char.dialogue.text === \"\") {\n          delete char.dialogue.style; // 删除对话气泡\n        }\n      });\n    }\n  });\n}\n\nreturn { parsed };\n\n\n// return {\n//   json: {\n//     parsed: parsed.slice(0, 1)\n//   }\n// };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        592
+      ],
+      "id": "a2414533-9421-4790-a0de-d8adea991884",
+      "name": "处理分镜数据"
+    },
+    {
+      "parameters": {
+        "content": "## 生成四个分镜提示词",
+        "height": 320,
+        "width": 336
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        160,
+        464
+      ],
+      "typeVersion": 1,
+      "id": "41f42871-6dfd-4429-90c7-a59ae95da9c2",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 输入故事内容",
+        "height": 320,
+        "width": 352
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -400,
+        464
+      ],
+      "typeVersion": 1,
+      "id": "d2084452-83d4-4b45-9140-682f7dd59b8c",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        592
+      ],
+      "id": "9fdb92de-9bb9-4d36-8cb4-7630279aebe7",
+      "name": "点击触发"
+    },
+    {
+      "parameters": {
+        "resource": "bitable",
+        "operation": "bitable:parseUrl",
+        "url": "https://gj3asubuel.feishu.cn/base/PKZAbGNVRa5KTDsNpHEcqCHfnEg?table=tblIPYSBzW2qlaVF&view=vewQAfXHIc"
+      },
+      "type": "n8n-nodes-feishu-lite.feishuNode",
+      "typeVersion": 1,
+      "position": [
+        16,
+        592
+      ],
+      "id": "3fa7c2c4-4a93-44a0-8d7e-ccaa156ca943",
+      "name": "解析多维表格文档地址",
+      "credentials": {
+        "feishuCredentialsApi": {
+          "id": "P4VucReOaDzacdt1",
+          "name": "AI漫画"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        800,
+        592
+      ],
+      "id": "c732f745-81de-4ce6-a42c-7dcfc23aaec9",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://yunwu.ai/v1/images/generations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{$json}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1648,
+        608
+      ],
+      "id": "36f19a41-d191-466d-a2bb-6356b39e476d",
+      "name": "图片生成",
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HYZwz5AWf3qa5baL",
+          "name": "YunWuAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let ref_img;\nlet require\n\nif ($runIndex === 0) {\n  // 第一次循环用输入节点的初始图\n  ref_img = $json.reference;  // 确认你的输入字段名\n} else {\n  // 后续循环取上一次“生成第一张图片”的结果\n  const prev = $items(\"图片生成\", 0, $runIndex - 1);\n  ref_img = prev?.[0]?.json?.data?.[0]?.url || null; // 根据返回结构改路径\n}\n\n\nconst promptStr = (typeof $json.prompt === 'string')\n  ? $json.prompt\n  : JSON.stringify($json.prompt);\n\nrequire = $json.require\n\nconst finalPrompt = \n  \"请按下面提示词，生成图片：\\n\" +\n  require + '\\n' +\n  promptStr + '\\n' +\n  \"生成图片的时候，需要注意：\\n\" +\n  \"- 请记住：参考的图片不一定准确，严格按照提示词来生成对话内容\\n\\n\" +\n  \"- 请记住：对话要准确，男女生的对话气泡不要错位，当dialogue中text内容为空时，不要生成对话气泡\\n\\n\";\n\nreturn [{\n  json: {\n    model: \"doubao-seedream-4-0-250828\",\n    prompt: finalPrompt,\n    image: ref_img,\n    size: \"1728x2304\",\n    sequential_image_generation: \"disabled\",\n    stream: false,\n    response_format: \"url\",\n    watermark: true\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        608
+      ],
+      "id": "5f340179-af8d-4386-b68f-c40446279226",
+      "name": "提示词处理2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        816
+      ],
+      "id": "589464c6-a1e7-4fb0-99f1-b34dee255926",
+      "name": "获取当前时间"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "parsed",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        592,
+        592
+      ],
+      "id": "733995af-bb2d-420e-b622-5616dc369652",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// 假设接口返回图地址在 $json.url\nif ($json.url) {\n  $flow.set('currentImage', $json.url);\n}\nreturn $json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        608
+      ],
+      "id": "7f80c232-c415-4746-b38a-7a59ba2c948a",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "resource": "bitable",
+        "operation": "bitable:table:record:add",
+        "app_toke": "={{ $('解析多维表格文档地址').item.json.app_token }}",
+        "table_id": "={{ $('解析多维表格文档地址').item.json.table_id }}",
+        "body": "={\n  \"fields\": {\n    \"图片名称\": \"image{{$runIndex+1}}\",\n    \"图片地址\": \"{{$('图片生成').item.json.data[0].url}}\",\n    \"时间\": \"{{$json.currentDate}}\",\n    \"故事情节\": {{JSON.stringify($(\"提示词处理2\").item.json.prompt) }}\n  }\n}\n"
+      },
+      "type": "n8n-nodes-feishu-lite.feishuNode",
+      "typeVersion": 1,
+      "position": [
+        1584,
+        816
+      ],
+      "id": "672c2dba-4a92-4bf0-87eb-604bdf471ad0",
+      "name": "存入多维表格",
+      "retryOnFail": true,
+      "credentials": {
+        "feishuCredentialsApi": {
+          "id": "P4VucReOaDzacdt1",
+          "name": "AI漫画"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const firstRef = $node[\"输入信息设置\"].json.ref_image;\nconst require = $node[\"输入信息设置\"].json.require;\n\nreturn {\n  prompt: $json,   // 分镜提示词\n  reference: $json.currentImage || firstRef, // 如果有上一张图，传进来\n  require\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        608
+      ],
+      "id": "52d40fff-27a9-4894-9af4-b13d0421d02f",
+      "name": "提示词处理1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "09682ef3-9617-48a9-b5c1-cc7f6229a86a",
+              "leftValue": "={{$runIndex+1}}",
+              "rightValue": "={{4}}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        608
+      ],
+      "id": "8165f535-5547-41fb-aab7-20b64db69287",
+      "name": "If",
+      "disabled": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "输入信息设置": {
+      "main": [
+        [
+          {
+            "node": "解析多维表格文档地址",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "生成分镜提示词": {
+      "main": [
+        [
+          {
+            "node": "处理分镜数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "处理分镜数据": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "点击触发": {
+      "main": [
+        [
+          {
+            "node": "输入信息设置",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析多维表格文档地址": {
+      "main": [
+        [
+          {
+            "node": "生成分镜提示词",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "图片生成": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提示词处理2": {
+      "main": [
+        [
+          {
+            "node": "图片生成",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取当前时间": {
+      "main": [
+        [
+          {
+            "node": "存入多维表格",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "获取当前时间",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "存入多维表格": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提示词处理1": {
+      "main": [
+        [
+          {
+            "node": "提示词处理2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "提示词处理1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d7751de9-3fbf-4e88-868b-93e4972d4e26",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ef6183413c6dff78b62d03b39794fb345dbc6020c85bd87d66caea210956536d"
+  },
+  "id": "dKYtaWsmDQd2QEs5",
+  "tags": []
+}

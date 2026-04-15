@@ -1,0 +1,110 @@
+<view class="container">
+  <!-- 天气主卡片 -->
+  <view class="weather-card fade-in">
+    <view class="weather-header">
+      <view class="location-info" bindtap="chooseCity">
+        <text class="location-icon">📍</text>
+        <text class="location-text">{{location.city}}</text>
+      </view>
+      <view class="update-time">更新时间：{{updateTime || '--'}}</view>
+    </view>
+    
+    <view class="weather-main">
+      <view class="temp-display">
+        <text class="temp-number">{{weather.temp}}</text>
+        <text class="temp-unit">°C</text>
+      </view>
+      <view class="weather-desc">
+        <text class="weather-icon">{{weatherIcon}}</text>
+        <text class="weather-text">{{weather.text}}</text>
+      </view>
+    </view>
+    
+    <view class="weather-details">
+      <view class="detail-item">
+        <text class="detail-icon">🌡️</text>
+        <text class="detail-label">体感</text>
+        <text class="detail-value">{{weather.feelsLike}}°</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-icon">💧</text>
+        <text class="detail-label">湿度</text>
+        <text class="detail-value">{{weather.humidity}}%</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-icon">🌬️</text>
+        <text class="detail-label">风力</text>
+        <text class="detail-value">{{weather.windScale}}级</text>
+      </view>
+      <view class="detail-item">
+        <text class="detail-icon">☔</text>
+        <text class="detail-label">降水</text>
+        <text class="detail-value">{{weather.precipitation}}mm</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 穿衣推荐卡片 -->
+  <view class="card recommendation-card fade-in">
+    <view class="card-header">
+      <text class="title">👕 穿衣推荐</text>
+      <view class="badge">基础</view>
+    </view>
+    <view class="divider"></view>
+    <view class="recommendation-content">{{recommendation}}</view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="action-buttons fade-in">
+    <button class="primary-btn refresh-btn" bindtap="onRefresh">
+      <text class="btn-icon">🔄</text>
+      <text>刷新天气</text>
+    </button>
+  </view>
+
+  <!-- 试衣入口（简洁版） -->
+  <view class="card mannequin-card fade-in" style="animation-delay: 0.2s;">
+    <view class="card-header">
+      <text class="title">🕶️ 3D 试衣入口</text>
+      <view class="badge mannequin-badge">{{outfitSourceLabel}}</view>
+    </view>
+    <view class="subtle">{{outfitSummary || '根据天气与衣橱生成今日搭配'}}</view>
+    <view class="mannequin-actions compact">
+      <button class="ghost-btn tryon-btn" bindtap="refreshOutfit">
+        <text class="btn-icon">🎯</text>
+        <text>刷新搭配</text>
+      </button>
+      <button class="ghost-btn tryon-btn" bindtap="goToAvatar3D">
+        <text class="btn-icon">🕶️</text>
+        <text>进入 3D 试衣</text>
+      </button>
+    </view>
+  </view>
+
+  <!-- AI智能推荐卡片 -->
+  <view class="card ai-card fade-in" style="animation-delay: 0.3s;">
+    <view class="card-header">
+      <text class="title">✨ AI智能推荐</text>
+      <view class="badge ai-badge">AI</view>
+    </view>
+    <view class="subtle ai-subtitle">基于天气和你的衣橱，生成个性化穿搭建议</view>
+    
+    <button class="primary-btn ai-btn" bindtap="generateSmartAdvice">
+      <text class="btn-icon">🧠</text>
+      <text>生成AI推荐</text>
+    </button>
+    
+    <view wx:if="{{smartAdvice}}" class="ai-result">
+      <view class="result-header">
+        <text class="result-icon">💡</text>
+        <text class="result-title">推荐结果</text>
+      </view>
+      <view class="result-content">{{smartAdvice}}</view>
+    </view>
+    
+    <view wx:if="{{!smartAdvice}}" class="ai-placeholder">
+      <text class="placeholder-icon">👉</text>
+      <text class="placeholder-text">点击按钮获取个性化推荐</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,451 @@
+{
+  "name": "Notion小说 → DeepSeek批量创作（高级版）",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "value": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-trigger",
+      "name": "定时触发（每天9点）",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [-1600, 300],
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "手动触发",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-1600, 400]
+    },
+    {
+      "parameters": {
+        "functionCode": "// ========================\n// DeepSeek 小说批量创作配置（高级版）\n// ========================\n\nconst config = {\n  // Notion 配置\n  notionToken: 'YOUR_NOTION_TOKEN',\n  sourceNotionDatabaseId: 'YOUR_SOURCE_DB_ID',\n  targetNotionDatabaseId: 'YOUR_TARGET_DB_ID',  // 可以与源相同\n  \n  // DeepSeek 配置\n  deepseekApiKey: 'YOUR_DEEPSEEK_API_KEY',\n  deepseekApiUrl: 'https://api.deepseek.com/v1/chat/completions',\n  deepseekModel: 'deepseek-chat',\n  \n  // ===== 批量生成配置 =====\n  batchConfig: {\n    enabled: true,                           // 是否启用批量生成\n    generateCount: 3,                        // 批量生成数量\n    delayBetweenRequests: 5000,             // 请求间隔（毫秒）\n    maxRetries: 2,                           // 失败重试次数\n    \n    // 变化配置（每篇小说使用不同参数）\n    varyParameters: true,                    // 是否变化参数\n    temperatureRange: [0.7, 1.0],           // temperature范围\n    lengthRange: [2500, 3500]               // 长度范围\n  },\n  \n  // 学习配置\n  learningSampleCount: 5,\n  minNovelLength: 500,\n  maxNovelLength: 50000,\n  \n  // 生成配置\n  targetNovelLength: 3000,\n  temperature: 0.8,\n  topP: 0.95,\n  \n  // 创作主题池（批量生成时随机选择）\n  promptPool: [\n    '写一个关于人工智能觉醒的科幻故事',\n    '写一个发生在古代的侦探推理故事',\n    '写一个现代都市爱情故事',\n    '写一个少年成长冒险故事',\n    '写一个穿越时空的奇幻故事'\n  ],\n  \n  // 使用自定义提示（如果为空则从promptPool随机选择）\n  customPrompt: '',\n  genre: '',\n  theme: '',\n  \n  // 质量控制\n  qualityControl: {\n    enabled: true,\n    minLength: 2000,                        // 最小长度要求\n    maxLength: 10000,                       // 最大长度要求\n    requireTitle: true,                     // 必须有标题\n    filterBadWords: true,                   // 过滤敏感词\n    badWords: ['广告', '推广']              // 敏感词列表\n  },\n  \n  // Notion字段映射\n  notionFields: {\n    titleField: '标题',\n    contentField: '内容',\n    authorField: '作者',\n    genreField: '类型',\n    tagsField: '标签',\n    statusField: '状态',\n    qualityScoreField: '质量评分',          // 新增：质量评分\n    generationTimeField: '生成时间'         // 新增：生成时间\n  },\n  \n  // 高级选项\n  enableStyleAnalysis: true,\n  preserveCharacterNames: false,\n  enableOutlineGeneration: true,\n  \n  // Telegram通知\n  telegramBotToken: '',\n  telegramChatId: '',\n  enableTelegramNotify: false,\n  \n  // 汇总报告\n  enableSummaryReport: true                 // 批量生成后发送汇总报告\n};\n\n// 验证配置\nif (!config.notionToken || config.notionToken === 'YOUR_NOTION_TOKEN') {\n  throw new Error('❌ 请配置 Notion Token！');\n}\nif (!config.sourceNotionDatabaseId || config.sourceNotionDatabaseId === 'YOUR_SOURCE_DB_ID') {\n  throw new Error('❌ 请配置源 Notion Database ID！');\n}\nif (!config.deepseekApiKey || config.deepseekApiKey === 'YOUR_DEEPSEEK_API_KEY') {\n  throw new Error('❌ 请配置 DeepSeek API Key！');\n}\n\nconst batchCount = config.batchConfig.enabled ? config.batchConfig.generateCount : 1;\n\nconsole.log('🚀 DeepSeek批量小说创作任务开始');\nconsole.log(`📚 将学习 ${config.learningSampleCount} 篇样本小说`);\nconsole.log(`✍️  批量生成 ${batchCount} 篇新小说`);\n\nreturn [{ \n  json: {\n    ...config,\n    batchId: `batch_${Date.now()}`,\n    startTime: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "fn-config",
+      "name": "配置参数（高级版）",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-1400, 350]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/databases/={{$json.sourceNotionDatabaseId}}/query",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "Bearer ={{$json.notionToken}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "jsonParameters": true,
+        "body": "={\n  \"page_size\": {{$json.learningSampleCount}},\n  \"sorts\": [\n    {\n      \"timestamp\": \"created_time\",\n      \"direction\": \"descending\"\n    }\n  ]\n}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-notion-query",
+      "name": "读取样本小说",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-1200, 350]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 解析样本并生成批量任务\nconst item = items[0];\nconst response = item.json;\nconst config = item.json;\n\nif (!response.results || response.results.length === 0) {\n  throw new Error('❌ 未找到任何小说样本！');\n}\n\nconst novels = [];\nconst fields = config.notionFields;\n\nfor (const page of response.results) {\n  const props = page.properties;\n  \n  let title = '';\n  const titleProp = props[fields.titleField] || props['标题'] || props['Title'];\n  if (titleProp && titleProp.title) {\n    title = titleProp.title.map(t => t.plain_text).join('');\n  }\n  \n  let content = '';\n  const contentProp = props[fields.contentField] || props['内容'] || props['Content'];\n  if (contentProp && contentProp.rich_text) {\n    content = contentProp.rich_text.map(t => t.plain_text).join('');\n  }\n  \n  if (!content || content.length < config.minNovelLength) {\n    continue;\n  }\n  \n  if (content.length > config.maxNovelLength) {\n    content = content.substring(0, config.maxNovelLength);\n  }\n  \n  novels.push({\n    title: title || '无标题',\n    content: content,\n    length: content.length\n  });\n}\n\nif (novels.length === 0) {\n  throw new Error('❌ 没有符合条件的样本小说');\n}\n\nconsole.log(`📚 准备了 ${novels.length} 篇样本`);\n\n// 生成批量任务\nconst batchCount = config.batchConfig.enabled ? config.batchConfig.generateCount : 1;\nconst tasks = [];\n\nfor (let i = 0; i < batchCount; i++) {\n  // 为每个任务生成不同的参数\n  let taskConfig = { ...config };\n  taskConfig.novels = novels;\n  taskConfig.taskIndex = i + 1;\n  taskConfig.totalTasks = batchCount;\n  \n  if (config.batchConfig.varyParameters) {\n    const [minTemp, maxTemp] = config.batchConfig.temperatureRange;\n    const [minLen, maxLen] = config.batchConfig.lengthRange;\n    \n    taskConfig.temperature = minTemp + (maxTemp - minTemp) * Math.random();\n    taskConfig.targetNovelLength = Math.floor(minLen + (maxLen - minLen) * Math.random());\n  }\n  \n  // 随机选择提示词（如果有提示词池）\n  if (!config.customPrompt && config.promptPool && config.promptPool.length > 0) {\n    const randomIndex = Math.floor(Math.random() * config.promptPool.length);\n    taskConfig.customPrompt = config.promptPool[randomIndex];\n  }\n  \n  tasks.push({ json: taskConfig });\n  \n  console.log(`📝 任务 ${i + 1}/${batchCount}: temp=${taskConfig.temperature.toFixed(2)}, length=${taskConfig.targetNovelLength}, prompt=\"${taskConfig.customPrompt || '默认'}\"`);\n}\n\nreturn tasks;"
+      },
+      "id": "fn-create-batch-tasks",
+      "name": "创建批量任务",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-1000, 350]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 添加延迟，避免API限流\nconst config = $json;\nconst taskIndex = config.taskIndex;\n\nif (taskIndex > 1) {\n  const delay = config.batchConfig.delayBetweenRequests || 5000;\n  console.log(`⏳ 等待 ${delay}ms 后执行任务 ${taskIndex}...`);\n  await new Promise(resolve => setTimeout(resolve, delay));\n}\n\nconsole.log(`🚀 开始执行任务 ${taskIndex}/${config.totalTasks}`);\n\nreturn items;"
+      },
+      "id": "fn-delay",
+      "name": "延迟控制",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-800, 350]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$json.deepseekApiUrl}}",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "Bearer ={{$json.deepseekApiKey}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "jsonParameters": true,
+        "body": "={{ \n  const config = $json;\n  const novels = config.novels;\n  \n  let samplesText = '';\n  novels.forEach((novel, idx) => {\n    samplesText += `\\n【样本${idx + 1}：${novel.title}】\\n${novel.content}\\n---\\n`;\n  });\n  \n  let systemPrompt = `你是一位专业的小说作家。学习以下小说样本的风格，创作一篇新的小说。`;\n  \n  let userPrompt = `小说样本：\\n${samplesText}\\n\\n`;\n  userPrompt += `创作要求：\\n`;\n  userPrompt += `- 字数约 ${config.targetNovelLength} 字\\n`;\n  userPrompt += `- 保持相似的风格\\n`;\n  \n  if (config.customPrompt) {\n    userPrompt += `- ${config.customPrompt}\\n`;\n  }\n  \n  userPrompt += `\\n格式：\\n标题：[标题]\\n\\n[正文]`;\n  \n  return JSON.stringify({\n    model: config.deepseekModel,\n    messages: [\n      { role: 'system', content: systemPrompt },\n      { role: 'user', content: userPrompt }\n    ],\n    temperature: config.temperature,\n    top_p: config.topP,\n    max_tokens: Math.min(8000, Math.ceil(config.targetNovelLength * 2)),\n    stream: false\n  });\n}}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "http-deepseek",
+      "name": "DeepSeek生成",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-600, 350]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 解析并质检\nconst item = items[0];\nconst response = item.json;\nconst config = item.json;\n\nif (!response.choices || response.choices.length === 0) {\n  throw new Error('❌ DeepSeek 未返回内容');\n}\n\nconst generatedText = response.choices[0].message.content;\n\n// 提取标题和正文\nlet title = '';\nlet content = '';\n\nconst titleMatch = generatedText.match(/^(?:标题[：:])\\s*(.+?)\\n/m);\n\nif (titleMatch) {\n  title = titleMatch[1].trim().replace(/^[《「『【]|[》」』】]$/g, '');\n  const titleEndIndex = generatedText.indexOf(titleMatch[0]) + titleMatch[0].length;\n  content = generatedText.substring(titleEndIndex).trim();\n} else {\n  const lines = generatedText.split('\\n');\n  title = lines[0].trim();\n  content = lines.slice(1).join('\\n').trim();\n}\n\nif (!title) {\n  title = `AI创作_${new Date().toLocaleDateString('zh-CN')}_${config.taskIndex}`;\n}\n\n// 质量检查\nconst qc = config.qualityControl;\nlet qualityScore = 100;\nconst issues = [];\n\nif (qc.enabled) {\n  if (content.length < qc.minLength) {\n    qualityScore -= 30;\n    issues.push(`内容太短(${content.length}/${qc.minLength})`);\n  }\n  \n  if (content.length > qc.maxLength) {\n    qualityScore -= 20;\n    issues.push(`内容过长(${content.length}/${qc.maxLength})`);\n  }\n  \n  if (qc.requireTitle && !title) {\n    qualityScore -= 20;\n    issues.push('缺少标题');\n  }\n  \n  if (qc.filterBadWords && qc.badWords) {\n    for (const word of qc.badWords) {\n      if (content.includes(word)) {\n        qualityScore -= 10;\n        issues.push(`包含敏感词: ${word}`);\n      }\n    }\n  }\n}\n\nconst passed = qualityScore >= 60;\n\nconsole.log(`${passed ? '✅' : '⚠️'} 任务${config.taskIndex}: ${title}`);\nconsole.log(`   字数: ${content.length}, 质量分: ${qualityScore}`);\nif (issues.length > 0) {\n  console.log(`   问题: ${issues.join(', ')}`);\n}\n\nreturn [{ \n  json: {\n    ...config,\n    generatedNovel: {\n      title: title,\n      content: content,\n      length: content.length,\n      qualityScore: qualityScore,\n      qualityIssues: issues,\n      passed: passed,\n      author: 'DeepSeek AI',\n      generatedTime: new Date().toISOString()\n    },\n    usage: response.usage\n  }\n}];"
+      },
+      "id": "fn-parse-qc",
+      "name": "解析与质检",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-400, 350]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-qc",
+              "leftValue": "={{$json.generatedNovel.passed}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-qc-passed",
+      "name": "质检是否通过?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [-200, 350]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/pages",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "Bearer ={{$json.notionToken}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "jsonParameters": true,
+        "body": "={{ \n  const config = $json;\n  const novel = config.generatedNovel;\n  const fields = config.notionFields;\n  const targetDbId = config.targetNotionDatabaseId || config.sourceNotionDatabaseId;\n  \n  const properties = {};\n  \n  properties[fields.titleField || '标题'] = {\n    title: [{ text: { content: novel.title } }]\n  };\n  \n  const contentField = fields.contentField || '内容';\n  const maxChunkSize = 1900;\n  \n  if (novel.content.length <= maxChunkSize) {\n    properties[contentField] = {\n      rich_text: [{ text: { content: novel.content } }]\n    };\n  } else {\n    const chunks = [];\n    for (let i = 0; i < novel.content.length; i += maxChunkSize) {\n      chunks.push({ text: { content: novel.content.substring(i, i + maxChunkSize) } });\n    }\n    properties[contentField] = { rich_text: chunks };\n  }\n  \n  if (fields.authorField) {\n    properties[fields.authorField] = {\n      rich_text: [{ text: { content: novel.author } }]\n    };\n  }\n  \n  if (fields.statusField) {\n    properties[fields.statusField] = {\n      rich_text: [{ text: { content: `AI生成-批次${config.taskIndex}` } }]\n    };\n  }\n  \n  if (fields.qualityScoreField) {\n    properties[fields.qualityScoreField] = {\n      number: novel.qualityScore\n    };\n  }\n  \n  if (fields.generationTimeField) {\n    properties[fields.generationTimeField] = {\n      date: { start: novel.generatedTime }\n    };\n  }\n  \n  return JSON.stringify({\n    parent: { database_id: targetDbId },\n    properties: properties\n  });\n}}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-notion-save",
+      "name": "保存到Notion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [0, 250]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 记录失败的任务\nconst config = $json;\nconst novel = config.generatedNovel;\n\nconsole.log(`❌ 任务${config.taskIndex}质检未通过: ${novel.title}`);\nconsole.log(`   质量分: ${novel.qualityScore}/100`);\nconsole.log(`   问题: ${novel.qualityIssues.join(', ')}`);\n\nreturn [{ \n  json: {\n    ...config,\n    saved: false,\n    reason: '质检未通过'\n  }\n}];"
+      },
+      "id": "fn-qc-failed",
+      "name": "质检失败处理",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [0, 450]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 汇总所有任务结果\nconst summary = {\n  batchId: items[0].json.batchId,\n  startTime: items[0].json.startTime,\n  endTime: new Date().toISOString(),\n  totalTasks: items.length,\n  successCount: 0,\n  failedCount: 0,\n  totalWords: 0,\n  totalTokens: 0,\n  avgQualityScore: 0,\n  tasks: []\n};\n\nfor (const item of items) {\n  const novel = item.json.generatedNovel;\n  const saved = item.json.id ? true : false;\n  \n  if (saved) summary.successCount++;\n  else summary.failedCount++;\n  \n  summary.totalWords += novel.length;\n  \n  if (item.json.usage) {\n    summary.totalTokens += item.json.usage.total_tokens;\n  }\n  \n  summary.avgQualityScore += novel.qualityScore;\n  \n  summary.tasks.push({\n    index: item.json.taskIndex,\n    title: novel.title,\n    length: novel.length,\n    qualityScore: novel.qualityScore,\n    saved: saved,\n    notionPageId: item.json.id || null\n  });\n}\n\nsummary.avgQualityScore = Math.round(summary.avgQualityScore / items.length);\n\nconst duration = new Date(summary.endTime) - new Date(summary.startTime);\nsummary.durationSeconds = Math.round(duration / 1000);\n\nconsole.log('\\n' + '='.repeat(60));\nconsole.log('🎉 批量创作任务完成！');\nconsole.log('='.repeat(60));\nconsole.log(`📊 总任务: ${summary.totalTasks}`);\nconsole.log(`✅ 成功: ${summary.successCount}`);\nconsole.log(`❌ 失败: ${summary.failedCount}`);\nconsole.log(`📝 总字数: ${summary.totalWords}`);\nconsole.log(`🎯 平均质量分: ${summary.avgQualityScore}/100`);\nconsole.log(`💰 Token消耗: ${summary.totalTokens}`);\nconsole.log(`⏱️  总耗时: ${summary.durationSeconds}秒`);\nconsole.log('='.repeat(60) + '\\n');\n\nreturn [{ json: summary }];"
+      },
+      "id": "fn-summary",
+      "name": "批量任务汇总",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [200, 350]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-telegram",
+              "leftValue": "={{$node[\"配置参数（高级版）\"].json.enableTelegramNotify}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            },
+            {
+              "id": "condition-summary",
+              "leftValue": "={{$node[\"配置参数（高级版）\"].json.enableSummaryReport}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-notify",
+      "name": "是否发送汇总报告?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [400, 350]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$node[\"配置参数（高级版）\"].json.telegramBotToken}}/sendMessage",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "jsonParameters": true,
+        "body": "={{ \n  const summary = $json;\n  const config = $node[\"配置参数（高级版）\"].json;\n  \n  let message = '📊 <b>DeepSeek批量创作汇总报告</b>\\n\\n';\n  message += `🎯 批次ID: ${summary.batchId}\\n`;\n  message += `📝 总任务数: ${summary.totalTasks}\\n`;\n  message += `✅ 成功: ${summary.successCount}\\n`;\n  message += `❌ 失败: ${summary.failedCount}\\n`;\n  message += `📊 成功率: ${Math.round(summary.successCount / summary.totalTasks * 100)}%\\n\\n`;\n  \n  message += `📖 总字数: ${summary.totalWords}\\n`;\n  message += `🎯 平均质量分: ${summary.avgQualityScore}/100\\n`;\n  message += `💰 Token消耗: ${summary.totalTokens}\\n`;\n  message += `⏱️  总耗时: ${summary.durationSeconds}秒\\n\\n`;\n  \n  message += '<b>生成列表:</b>\\n';\n  for (const task of summary.tasks.slice(0, 10)) {\n    const emoji = task.saved ? '✅' : '❌';\n    message += `${emoji} ${task.index}. ${task.title} (${task.length}字, ${task.qualityScore}分)\\n`;\n  }\n  \n  if (summary.tasks.length > 10) {\n    message += `... 还有${summary.tasks.length - 10}篇\\n`;\n  }\n  \n  message += `\\n<i>📅 ${new Date().toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})}</i>`;\n  \n  return JSON.stringify({\n    chat_id: config.telegramChatId,\n    parse_mode: 'HTML',\n    text: message\n  });\n}}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-telegram",
+      "name": "发送Telegram报告",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [600, 250]
+    }
+  ],
+  "connections": {
+    "手动触发": {
+      "main": [
+        [
+          {
+            "node": "配置参数（高级版）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "定时触发（每天9点）": {
+      "main": [
+        [
+          {
+            "node": "配置参数（高级版）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "配置参数（高级版）": {
+      "main": [
+        [
+          {
+            "node": "读取样本小说",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "读取样本小说": {
+      "main": [
+        [
+          {
+            "node": "创建批量任务",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "创建批量任务": {
+      "main": [
+        [
+          {
+            "node": "延迟控制",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "延迟控制": {
+      "main": [
+        [
+          {
+            "node": "DeepSeek生成",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek生成": {
+      "main": [
+        [
+          {
+            "node": "解析与质检",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析与质检": {
+      "main": [
+        [
+          {
+            "node": "质检是否通过?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "质检是否通过?": {
+      "main": [
+        [
+          {
+            "node": "保存到Notion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "质检失败处理",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "保存到Notion": {
+      "main": [
+        [
+          {
+            "node": "批量任务汇总",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "质检失败处理": {
+      "main": [
+        [
+          {
+            "node": "批量任务汇总",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "批量任务汇总": {
+      "main": [
+        [
+          {
+            "node": "是否发送汇总报告?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "是否发送汇总报告?": {
+      "main": [
+        [
+          {
+            "node": "发送Telegram报告",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 600
+  },
+  "staticData": {},
+  "pinData": {}
+}
+

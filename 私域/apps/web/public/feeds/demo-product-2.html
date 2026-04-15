@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Demo Product 2</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Product",
+            "name": "Demo Headphone Pro",
+            "sku": "demo-headphone-pro",
+            "description": "Demo headphone product",
+            "brand": "DemoAudio",
+            "category": "headphone",
+            "image": "https://demo.example.com/img/demo-headphone-pro.jpg",
+            "url": "http://127.0.0.1:3000/feeds/demo-product-2.html",
+            "offers": {
+              "@type": "Offer",
+              "priceCurrency": "CNY",
+              "price": "1599",
+              "availability": "https://schema.org/InStock"
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <h1>Demo Product 2</h1>
+  </body>
+</html>

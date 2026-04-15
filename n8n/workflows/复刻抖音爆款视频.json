@@ -1,0 +1,1005 @@
+{
+  "name": "复刻抖音爆款视频",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 工作流配套工具\n1. 火山引擎语音合成API：https://www.volcengine.com/product/tts\n2. 音色列表：https://www.volcengine.com/docs/6561/1257544\n3. 抖音视频解析下载API：https://www.mxnzp.com/doc/detail?id=31\n4. 素材平台：https://www.pexels.com/\n5. notion模版：[https://linbintalk.notion.site/250629a6152d8079929cfa28894a54b0?v=250629a6152d81a39237000c657e4d55](https://www.notion.so/250629a6152d8079929cfa28894a54b0?pvs=21)\n\n## n8n工作流安装ffmpeg\n1. 进入n8n容器：docker exec -it --user root <容器名或ID> sh  如：docker exec -it --user root n8n sh\n2. 安装：apk add --no-cache ffmpeg\n3. 退出：exit \n- 检验ffmpeg是否安装成功，可以在n8n工作流里面添加Execute Command节点，然后执行：ffmpeg -verison，查看版本信息\n- 如果重新（升级）安装了n8n版本，会导致ffmpeg库丢失，需要执行以上步骤重新安装。",
+        "height": 544,
+        "width": 576
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        464,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "f6fb447d-3ba0-4112-8112-1db5639d322a",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-chat-latest",
+          "mode": "list",
+          "cachedResultName": "gpt-5-chat-latest"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1008,
+        688
+      ],
+      "id": "3c468666-b188-4e4d-954b-deef3c931aa3",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $json.videos\n  .filter(v => v.video_files.length >= 4)   // 先过滤掉不足 4 个的\n  .map(v => {\n    return {\n      json: {\n        link: v.video_files[3].link\n      }\n    };\n  });\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        880
+      ],
+      "id": "32085370-4980-40fc-bb1c-3a149cfead33",
+      "name": "格式化素材URL"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.link }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -32,
+        880
+      ],
+      "id": "29790e84-b3e5-4cf8-b8c3-f8713f2a63ca",
+      "name": "下载素材",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ae930b84-e03c-4c1f-bbf2-cd694bc06f27",
+              "leftValue": "={{ $json.total_results }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -624,
+        880
+      ],
+      "id": "0933f534-d88e-4d22-a213-b063ad01977d",
+      "name": "判断素材"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取输入数据\nconst transcribeText = $('音频转录').item.json.text || '';\nconst aiOutput = $('翻拍文案生成').first().json.output.copywriting || '';\n\n// 组合文本内容\nconst combinedContent = `原文案：\n${transcribeText}\n\n翻拍文案：\n${aiOutput}`;\n\n// 生成文件名（带时间戳）\nconst timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');\nconst fileName = `combined_text_${timestamp}.txt`;\n\n// 转换为base64格式\nconst base64Content = Buffer.from(combinedContent, 'utf8').toString('base64');\n\nreturn [\n  {\n    json: {\n      fileName: fileName,\n      fileSize: combinedContent.length\n    },\n    binary: {\n      data: {\n        data: base64Content,\n        mimeType: 'text/plain',\n        fileName: fileName,\n        fileExtension: 'txt'\n      }\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        464
+      ],
+      "id": "4c9d7e37-f642-4907-9be1-b46bbb3d09f2",
+      "name": "生成文案文件"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -688,
+        96
+      ],
+      "id": "40b5a185-827d-4f01-84de-06a50c27c995",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "64c79c5f-b02d-4bba-943b-5b542951178c",
+              "name": "懒音绵宝",
+              "value": "zh_male_lanxiaoyang_mars_bigtts",
+              "type": "string"
+            },
+            {
+              "id": "496d1f75-fa81-4e08-b311-ff1f99fdfa8d",
+              "name": "亮嗓萌仔",
+              "value": "zh_male_dongmanhaimian_mars_bigtts",
+              "type": "string"
+            },
+            {
+              "id": "52914278-d4a1-478e-a55f-57c937543c01",
+              "name": "熊二",
+              "value": "zh_male_xionger_mars_bigtts",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1600,
+        96
+      ],
+      "id": "230dcdcd-2845-46f3-9df5-78bdbb2d6c02",
+      "name": "音色选择",
+      "notesInFlow": true,
+      "notes": "可以根据分类和文案，自定义不同的音色，视频效果多元化"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=./n8ndata/{{ $('Loop Over Items').item.json.properties.ID.rich_text[0].text.content }}/翻拍素材{{$itemIndex}}.mp4",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        240,
+        880
+      ],
+      "id": "72466fcd-d1ec-4834-aa52-9c4c5b12a4e7",
+      "name": "Read/Write Files from Disk5"
+    },
+    {
+      "parameters": {
+        "url": "https://api.pexels.com/videos/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $('翻拍文案生成').item.json.output.keywords[Math.floor(Math.random() * $('翻拍文案生成').item.json.output.keywords.length)] }}"
+            },
+            {
+              "name": "per_page",
+              "value": "5"
+            },
+            {
+              "name": "orientation",
+              "value": "portrait"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "pexels平台密钥"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -880,
+        880
+      ],
+      "id": "1bccac41-c01f-4fa8-aebe-98aaba3e2acf",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "notesInFlow": true,
+      "notes": "根据关键词获取素材"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"copywriting\": \"翻拍文案\",\n\t\"keywords\": [\"关键词\", \"关键词\", \"关键词\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -864,
+        688
+      ],
+      "id": "ce215347-54a2-4bdb-b294-0b5ce3b905e8",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=./n8ndata/{{ $('Loop Over Items').item.json.properties.ID.rich_text[0].text.content }}/翻拍音频.mp3",
+        "dataPropertyName": "audio",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -1152,
+        880
+      ],
+      "id": "78fe2cff-e080-4b10-921f-44211cf19e7d",
+      "name": "Read/Write Files from Disk4"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取输入的 base64 字符串\nlet base64AudioData = $input.first().json.data;\n\n// 移除可能的 base64 前缀\nbase64AudioData = base64AudioData.replace(/^data:audio\\/[^;]+;base64,/, '');\nbase64AudioData = base64AudioData.replace(/[\\r\\n\\s]/g, '');\n\n// 转换为 Buffer\nconst audioBuffer = Buffer.from(base64AudioData, 'base64');\n\n// 返回 n8n 标准 item\nreturn [\n  {\n    json: {\n      message: 'Audio decoded successfully',\n      size: audioBuffer.length\n    },\n    binary: {\n      audio: {\n        // 注意这里要转回 base64\n        data: audioBuffer.toString('base64'),  \n        mimeType: 'audio/mpeg',  // 更通用的 MIME（推荐用 audio/mpeg 而不是 audio/mp3）\n        fileName: 'decoded_audio.mp3'\n      }\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1376,
+        880
+      ],
+      "id": "3d38a219-1499-4691-aeb7-8f3fbda63b8e",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "UUID"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        -1824,
+        880
+      ],
+      "id": "9afdab58-bbc3-4bd3-95f9-e98b22c132ae",
+      "name": "Crypto1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openspeech.bytedance.com/api/v1/tts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer;火山引擎应用密钥"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"app\": {\n        \"appid\": \"火山引擎应用appid\",\n        \"token\": \"12345\",\n        \"cluster\": \"volcano_tts\"\n    },\n    \"user\": {\n        \"uid\": \"uid123\"\n    },\n    \"audio\": {\n        \"voice_type\": \"{{ $('音色选择').item.json[\"亮嗓萌仔\"] }}\",\n        \"encoding\": \"mp3\",\n        \"speed_ratio\": 1.0\n    },\n    \"request\": {\n        \"reqid\": \"{{ $json.UUID }}\",\n        \"text\": \"{{ $('翻拍文案生成').item.json.output.copywriting }}\",\n        \"operation\": \"query\"\n    }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1600,
+        880
+      ],
+      "id": "ef7936ca-8a0e-4654-92f7-2bb27a47444e",
+      "name": "HTTP Request1",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=原文案：{{ $json.text }}",
+        "hasOutputParser": true,
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=你是一名资深短视频爆款文案创作者，请根据用户提供的原文案进行改写和润色，要求如下：\n\n1. 保留原文案自带的爆款逻辑和结构（如开头钩子、设问、案例、痛点共鸣、解决方案、对比、场景代入、行动号召等），保持内容节奏和传播力，不要固定死板的结构，但要维持“爆点逻辑”。\n2. 删除所有身份信息或角色设定（例如“我是老王”），不能出现任何可能暴露原作者的描述。\n3. 在保持核心信息不变的前提下，使用更有冲击力、更口语化、更简洁的表达，适合短视频口播和字幕。\n4. 句子尽量简短有力，避免废话，增强代入感和感染力。\n5. 文案内使用简单标点符号如逗号，句号做分割；但不使用特殊符号，如表情符号、大括号、小括号、换行符等。\n6. 同时生成一组和文案内容有关系的英文keywords，以便我用于搜索素材。"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1056,
+        464
+      ],
+      "id": "2ddee35a-588b-4116-92c5-763336d893b6",
+      "name": "翻拍文案生成"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -1360,
+        464
+      ],
+      "id": "68939f1a-560c-4bdf-b844-98355c734e02",
+      "name": "音频转录",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "command": "=[ ! -f \"./n8ndata/{{ $('Loop Over Items').item.json.properties.ID.rich_text[0].text.content }}/原音频.mp3\" ] && ffmpeg -i \"./n8ndata/{{ $('Limit').item.json.properties.ID.rich_text[0].text.content }}/原视频.mp4\" -q:a 0 -map a \"./n8ndata/{{ $('Loop Over Items').item.json.properties.ID.rich_text[0].text.content }}/原音频.mp3\" || echo \"原音频.mp3 已存在，跳过\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -1824,
+        464
+      ],
+      "id": "2d87da8b-9283-4f32-88ab-826632a240d7",
+      "name": "视频转音频"
+    },
+    {
+      "parameters": {
+        "command": "=mkdir -p \"./n8ndata/{{ $json.properties.ID.rich_text[0].text.content }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        96
+      ],
+      "id": "41406c75-2bd4-42e4-b517-7626cd569b13",
+      "name": "创建本地文件夹"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取所有输入数据\nconst items = $input.all();\n\n// 处理每个item，将URL转换为base64\nconst processedItems = items.map((item, index) => {\n  // 获取原始URL\n  const originalUrl = item.json.properties[\"网址\"].url;\n  \n  // 将URL转换为base64编码\n  const base64Url = Buffer.from(originalUrl, 'utf8').toString('base64');\n  \n  return {\n    json: {\n      ...item.json, // 保留原有数据\n      base64_url: base64Url, // 添加base64编码的URL\n      original_url: originalUrl // 可选：保留原始URL作为参考\n    }\n  };\n});\n\n// 返回处理后的数据\nreturn processedItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1152,
+        96
+      ],
+      "id": "a1d103dc-ddd8-47a0-b36b-917ddcdf9b4d",
+      "name": "转Base64"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=./n8ndata/{{ $('Loop Over Items').item.json.properties.ID.rich_text[0].text.content }}/翻拍文案.txt",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        240,
+        464
+      ],
+      "id": "2cc8b12e-cfff-422a-9910-72e30b8ff053",
+      "name": "Read/Write Files from Disk3"
+    },
+    {
+      "parameters": {
+        "maxItems": 2
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        96
+      ],
+      "id": "5dff56ae-233d-4ef8-bb7e-208cc96fffcc",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "resource": "block",
+        "blockId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "heading_3",
+              "textContent": "原文案"
+            },
+            {
+              "textContent": "={{ $('音频转录').item.json.text }}"
+            },
+            {
+              "type": "heading_3",
+              "textContent": "翻拍文案"
+            },
+            {
+              "textContent": "={{ $('翻拍文案生成').item.json.output.copywriting }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -320,
+        464
+      ],
+      "id": "ec1e5b7c-6f98-457b-8113-4e6087f756bb",
+      "name": "Append a block"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $('Loop Over Items').item.json.id }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "转录|rich_text",
+              "textContent": "已转录"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -608,
+        464
+      ],
+      "id": "eeaffed9-a087-4738-94ad-cfa980094db1",
+      "name": "Update a database page"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        -1136,
+        688
+      ],
+      "id": "1fae9550-387b-423a-9b5f-b3f6c801eee0",
+      "name": "DeepSeek Chat Model"
+    },
+    {
+      "parameters": {
+        "fileSelector": "=./n8ndata/{{ $('Loop Over Items').item.json.properties.ID.rich_text[0].text.content }}/原音频.mp3",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -1600,
+        464
+      ],
+      "id": "c2bbd4ab-1894-4d4f-ae78-611141fcaeb9",
+      "name": "Read/Write Files from Disk2"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.data.cover }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5600eea4-8e9a-42b1-b6f1-2780ffc07afd",
+      "name": "下载封面",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=./n8ndata/{{ $('Loop Over Items').item.json.properties.ID.rich_text[0].text.content }}/原封面.jpg",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "id": "b22a9418-9262-4c7d-8617-85d26057f953",
+      "name": "Read/Write Files from Disk1"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=./n8ndata/{{ $('Loop Over Items').item.json.properties.ID.rich_text[0].text.content }}/原视频.mp4",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        240,
+        208
+      ],
+      "id": "a635718d-4b01-4ed4-a22a-78edcf2b4adf",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.data.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -16,
+        208
+      ],
+      "id": "b3d977a2-5a9a-433e-af4a-b83c3ad5b94e",
+      "name": "下载视频",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "url": " https://www.mxnzp.com/api/douyin/video",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $('Loop Over Items').item.json.base64_url }}"
+            },
+            {
+              "name": "app_id",
+              "value": "填写平台的APP_ID"
+            },
+            {
+              "name": "app_secret",
+              "value": "填写平台的APP_SECRET"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -224,
+        96
+      ],
+      "id": "be047e76-2022-450b-adf1-6b0b547c99c1",
+      "name": "获取无水印视频",
+      "notesInFlow": true,
+      "retryOnFail": true,
+      "notes": "下载抖音无水印视频"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "26f73f82-3924-802d-bbd4-c1075f99c785",
+          "mode": "list",
+          "cachedResultName": "社交媒体内容跟踪",
+          "cachedResultUrl": "https://www.notion.so/26f73f823924802dbbd4c1075f99c785"
+        },
+        "simple": false,
+        "filterType": "manual",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -1424,
+        96
+      ],
+      "id": "a119854e-282d-41df-a1f2-51f94c51cdb6",
+      "name": "Get many database pages",
+      "credentials": {
+        "notionApi": {
+          "id": "qb54uA8tOl1jJgcU",
+          "name": "Notion account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1824,
+        96
+      ],
+      "id": "6f46a314-8782-43a9-b79a-eddd59f4d3a6",
+      "name": "When clicking ‘Execute workflow’"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "格式化素材URL": {
+      "main": [
+        [
+          {
+            "node": "下载素材",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "判断素材": {
+      "main": [
+        [
+          {
+            "node": "格式化素材URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "生成文案文件": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "下载素材": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "创建本地文件夹",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "音色选择": {
+      "main": [
+        [
+          {
+            "node": "Get many database pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk5": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "判断素材",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk4": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crypto1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "翻拍文案生成",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "翻拍文案生成",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "翻拍文案生成": {
+      "main": [
+        [
+          {
+            "node": "Update a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "音频转录": {
+      "main": [
+        [
+          {
+            "node": "翻拍文案生成",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "视频转音频": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "创建本地文件夹": {
+      "main": [
+        [
+          {
+            "node": "获取无水印视频",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "转Base64": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk3": {
+      "main": [
+        [
+          {
+            "node": "Crypto1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append a block": {
+      "main": [
+        [
+          {
+            "node": "生成文案文件",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a database page": {
+      "main": [
+        [
+          {
+            "node": "Append a block",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "翻拍文案生成",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk2": {
+      "main": [
+        [
+          {
+            "node": "音频转录",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "下载封面": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk": {
+      "main": [
+        [
+          {
+            "node": "视频转音频",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "下载视频": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取无水印视频": {
+      "main": [
+        [
+          {
+            "node": "下载封面",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "下载视频",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many database pages": {
+      "main": [
+        [
+          {
+            "node": "转Base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "音色选择",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "77a01274-d333-4781-b00d-9f790a81446a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b77c4c42aa7e4838a1d23935cd1453390447a22ef529cb476815d465023e5365"
+  },
+  "id": "CYrw7nf2nrPi6CPv",
+  "tags": []
+}

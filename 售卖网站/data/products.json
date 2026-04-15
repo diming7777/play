@@ -1,0 +1,50 @@
+[
+  {
+    "id": "afb66337-de21-412b-b108-3083f977f51b",
+    "title": "智能降噪耳机 X2",
+    "price": 399,
+    "stock": 48,
+    "image": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80",
+    "category": "数码",
+    "description": "40 小时续航，通勤和直播都能稳稳拿捏。",
+    "featured": true,
+    "active": true,
+    "createdAt": "2026-03-21T08:42:48.976Z"
+  },
+  {
+    "id": "ecca0004-7edf-4ffb-bb7c-4ec9b9b50a56",
+    "title": "便携破壁果汁杯",
+    "price": 129,
+    "stock": 80,
+    "image": "https://images.unsplash.com/photo-1571687949920-5f4bd7d4f8b9?auto=format&fit=crop&w=900&q=80",
+    "category": "家居",
+    "description": "磁吸充电，一键自清洁，宿舍和办公室都方便。",
+    "featured": true,
+    "active": true,
+    "createdAt": "2026-03-21T08:42:48.976Z"
+  },
+  {
+    "id": "66f718e1-0015-4fbb-a3a1-0a140e10509e",
+    "title": "雾感速干防晒衣",
+    "price": 169,
+    "stock": 35,
+    "image": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80",
+    "category": "服饰",
+    "description": "UPF50+，轻薄不闷，夏天骑行和通勤都合适。",
+    "featured": false,
+    "active": true,
+    "createdAt": "2026-03-21T08:42:48.976Z"
+  },
+  {
+    "id": "c34f4055-3363-421b-991f-52ffd507337e",
+    "title": "氨基酸净澈洗面奶",
+    "price": 59,
+    "stock": 120,
+    "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=900&q=80",
+    "category": "个护",
+    "description": "温和不拔干，敏感肌也能日常使用。",
+    "featured": false,
+    "active": true,
+    "createdAt": "2026-03-21T08:42:48.976Z"
+  }
+]

@@ -1,0 +1,270 @@
+{
+  "name": "Douyin 美女视频 → Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "everyX",
+        "hourInterval": 1
+      },
+      "id": "cron-trigger-1",
+      "name": "Cron Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 2,
+      "position": [
+        -760,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "keyword",
+              "value": "={{$env.DOUYIN_KEYWORD || '美女'}}"
+            }
+          ],
+          "number": [
+            {
+              "name": "limit",
+              "value": "={{$env.DOUYIN_LIMIT || 5}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-query-params-1",
+      "name": "Set Query Params",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        -520,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.DOUYIN_API_URL}}",
+        "jsonParameters": false,
+        "sendQuery": true,
+        "queryParametersUi": {
+          "parameter": [
+            {
+              "name": "keyword",
+              "value": "={{$json.keyword}}"
+            },
+            {
+              "name": "limit",
+              "value": "={{$json.limit}}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "User-Agent",
+              "value": "={{$env.DOUYIN_UA || 'Mozilla/5.0'}}"
+            },
+            {
+              "name": "Referer",
+              "value": "={{$env.DOUYIN_REFERER || ''}}"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{$env.DOUYIN_API_KEY ? 'Bearer ' + $env.DOUYIN_API_KEY : ''}}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-search-douyin-1",
+      "name": "Search Douyin (HTTP)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 5,
+      "position": [
+        -280,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const staticData = this.getWorkflowStaticData('global');\nif (!staticData.seen) {\n  staticData.seen = {};\n}\n\n// 兼容多种第三方抖音搜索返回结构：\n// 期望结构示例：{ items: [ { id|aweme_id, title|desc, video_url|play|url } ] }\nconst aggregated = [];\nfor (const item of items) {\n  const list = (item.json && Array.isArray(item.json.items)) ? item.json.items : [];\n  for (const v of list) {\n    const id = v.id || v.aweme_id || v.awemeId || v.video_id || v.vid;\n    const videoUrl = v.video_url || (v.play && (v.play.url || v.play)) || v.play_addr || v.download_url || v.url;\n    const title = v.title || v.desc || v.caption || '';\n    if (!id || !videoUrl) continue;\n    aggregated.push({ id, videoUrl, title });\n  }\n}\n\n// 去重并限制数量\nconst limit = (items[0] && items[0].json && items[0].json.limit) ? Number(items[0].json.limit) : undefined;\nconst results = [];\nfor (const v of aggregated) {\n  const key = `douyin:${v.id}`;\n  if (staticData.seen[key]) {\n    continue;\n  }\n  staticData.seen[key] = Date.now();\n  results.push({ json: v });\n  if (limit && results.length >= limit) break;\n}\n\nreturn results;"
+      },
+      "id": "fn-normalize-dedupe-1",
+      "name": "Normalize + Deduplicate",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": false,
+        "values": {
+          "string": [
+            {
+              "name": "telegramChatId",
+              "value": "={{$env.TELEGRAM_CHAT_ID}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-telegram-1",
+      "name": "Set Telegram Chat",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        180,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$json.videoUrl}}",
+        "responseFormat": "file",
+        "jsonParameters": false,
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "User-Agent",
+              "value": "={{$env.DOUYIN_UA || 'Mozilla/5.0'}}"
+            },
+            {
+              "name": "Referer",
+              "value": "={{$env.DOUYIN_REFERER || ''}}"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{$env.DOUYIN_COOKIE || ''}}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "binaryPropertyName": "data"
+          }
+        }
+      },
+      "id": "http-download-video-1",
+      "name": "Download Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 5,
+      "position": [
+        420,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendVideo",
+        "chatId": "={{$json.telegramChatId}}",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "={{$json.title}}"
+        }
+      },
+      "id": "telegram-send-video-1",
+      "name": "Telegram: Send Video",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -20
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cron Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Query Params",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Query Params": {
+      "main": [
+        [
+          {
+            "node": "Search Douyin (HTTP)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Douyin (HTTP)": {
+      "main": [
+        [
+          {
+            "node": "Normalize + Deduplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize + Deduplicate": {
+      "main": [
+        [
+          {
+            "node": "Set Telegram Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Telegram Chat": {
+      "main": [
+        [
+          {
+            "node": "Download Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Send Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "staticData": {}
+}
+

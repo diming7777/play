@@ -1,0 +1,175 @@
+.page-header {
+  margin-bottom: 16px;
+}
+
+.page-title {
+  display: block;
+  font-size: 30px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.page-desc {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.lab-card,
+.check-card,
+.payload-card,
+.preview-card {
+  margin-bottom: 14px;
+}
+
+.card-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 12px;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.form-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.picker-row {
+  align-items: flex-start;
+}
+
+.picker-view {
+  min-width: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.picker-arrow {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.input-group {
+  margin-bottom: 12px;
+}
+
+.input-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #334155;
+  font-weight: 600;
+}
+
+.form-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #dbe2ea;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.save-btn {
+  margin-top: 4px;
+  width: 100%;
+}
+
+.check-item {
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.check-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.check-name {
+  font-size: 14px;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.check-status {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.check-status.ok {
+  color: #047857;
+}
+
+.check-status.pending {
+  color: #b45309;
+}
+
+.check-tip {
+  display: block;
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.payload-box {
+  border-radius: 10px;
+  padding: 10px;
+  background: #0f172a;
+  color: #cbd5e1;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.payload-btn {
+  margin-top: 10px;
+  width: 100%;
+}
+
+.preview-actions {
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.close-btn {
+  width: 100%;
+}
+
+.preview-url {
+  padding: 8px 10px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  color: #334155;
+  font-size: 12px;
+  margin-bottom: 10px;
+  word-break: break-all;
+}

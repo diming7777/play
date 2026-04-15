@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>商品详情 | 星潮商城</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="store-page">
+    <div class="bg-orb orb-a" aria-hidden="true"></div>
+    <div class="bg-orb orb-b" aria-hidden="true"></div>
+
+    <header class="container topbar">
+      <a class="brand" href="/">星潮商城</a>
+      <nav class="topnav">
+        <a href="/">返回首页</a>
+        <a href="/admin.html">商家后台</a>
+      </nav>
+      <div class="direct-badge">商品详情页</div>
+    </header>
+
+    <main class="container detail-main">
+      <div id="detailGrid" class="detail-grid" hidden>
+        <section class="detail-panel">
+          <div class="detail-media">
+            <img id="detailImage" src="" alt="商品图片" />
+          </div>
+          <div class="detail-body">
+            <div class="detail-meta">
+              <span id="detailCategory" class="category-tag">精选</span>
+              <span id="detailStock" class="stock-pill stock-pill-high">余量 0 件</span>
+            </div>
+            <h1 id="detailTitle">-</h1>
+            <p id="detailDesc" class="muted-copy">-</p>
+
+            <div class="detail-price-line">
+              <span>商品单价</span>
+              <strong id="detailPrice">¥0.00</strong>
+            </div>
+
+            <div class="detail-kv">
+              <div class="fact-row"><span>发货时效</span><strong>48小时内</strong></div>
+              <div class="fact-row"><span>售后保障</span><strong>7天无理由</strong></div>
+              <div class="fact-row"><span>支付方式</span><strong>在线支付/货到付款</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-buy">
+          <h2>填写收货信息</h2>
+          <form id="buyForm" class="checkout-form buy-form">
+            <label class="field-label" for="buyQuantity">购买数量</label>
+            <input id="buyQuantity" type="number" min="1" step="1" required />
+            <small id="buyQuantityHint" class="muted-copy">当前余量 0 件</small>
+
+            <label class="field-label" for="customerName">收货人姓名</label>
+            <input type="text" id="customerName" placeholder="收货人姓名" required />
+
+            <label class="field-label" for="customerPhone">联系电话</label>
+            <input type="tel" id="customerPhone" placeholder="联系电话" required />
+
+            <label class="field-label" for="customerAddress">详细地址</label>
+            <input type="text" id="customerAddress" placeholder="详细地址" required />
+
+            <label class="field-label" for="customerNote">备注（可选）</label>
+            <textarea id="customerNote" rows="2" placeholder="如：下午送达"></textarea>
+
+            <div class="buy-total">
+              <span>应付金额</span>
+              <strong id="buyTotal">¥0.00</strong>
+            </div>
+
+            <button id="confirmBuyBtn" class="btn-primary" type="submit">立即下单</button>
+          </form>
+        </section>
+      </div>
+
+      <section id="detailEmpty" class="panel detail-empty" hidden>
+        <h2>商品不存在或已下架</h2>
+        <p class="muted-copy">请返回首页重新选择商品。</p>
+        <a class="btn-primary" href="/">返回首页</a>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="/product.js"></script>
+  </body>
+</html>

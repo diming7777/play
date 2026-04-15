@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>星潮商城 | 卖货平台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="store-page">
+    <div class="bg-orb orb-a" aria-hidden="true"></div>
+    <div class="bg-orb orb-b" aria-hidden="true"></div>
+
+    <header class="container topbar">
+      <a class="brand" href="/">星潮商城</a>
+      <nav class="topnav">
+        <a href="#products">热卖好物</a>
+        <a href="/admin.html">商家后台</a>
+      </nav>
+      <div class="direct-badge">单品直购模式</div>
+    </header>
+
+    <main>
+      <section class="container hero">
+        <div>
+          <p class="eyebrow">卖货首页</p>
+          <h1>点进商品详情，直接下单成交</h1>
+          <p class="hero-copy">
+            这里不走购物车，用户点击商品卡会进入独立商品详情页。
+            页面重点展示余量、价格、发货与售后信息，减少决策时间。
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#products">立即选购</a>
+            <a class="btn-ghost" href="/admin.html">进入商家后台</a>
+          </div>
+        </div>
+        <div class="hero-panel">
+          <div>
+            <h3>实时余量</h3>
+            <p>商品卡直接显示“余量”，下单后自动扣减库存。</p>
+          </div>
+          <div>
+            <h3>单品直购</h3>
+            <p>点击商品卡进入详情，填写信息与数量后立刻下单。</p>
+          </div>
+          <div>
+            <h3>运营友好</h3>
+            <p>后台可随时改价、改库存、上下架并管理订单。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="container controls">
+        <div id="categoryFilters" class="chip-row" aria-label="分类筛选"></div>
+        <label class="search-wrap" for="searchInput">
+          <input id="searchInput" type="search" placeholder="搜索商品名称或描述" />
+        </label>
+      </section>
+
+      <section id="products" class="container">
+        <div id="productGrid" class="product-grid"></div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,113 @@
+{
+  "name": "音乐数据快速保存到Notion",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "手动触发",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-800, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// ========================\n// 音乐数据快速保存配置\n// ========================\n\n// 您可以在这里直接填入音乐数据\nconst musicData = {\n  // 音乐基本信息\n  musicName: '等我',\n  musicAuthor: 'MXZI',\n  musicOriginal: true,  // true=原创, false=翻唱/改编\n  playUrl: 'https://v16-webapp-prime.us.tiktok.com/video/tos/no1a/tos-no1a-v-2370-no/oMA6CEMJRLN7z880EDDjchtNFHfQIYfTfos300/?a=1988&bti=ODszNWYuMDE6&ch=0&cr=0&dr=0&er=0&lr=default&cd=0%7C0%7C0%7C0&br=250&bt=125&ft=GcAInInz7ThLvHXKXq8Zmo&mime_type=audio_mpeg&qs=6&rc=PGk6aGc7Njc2NWk1NzwzO0BpM3hsd3Q5cnk5NTMzbzU8NUAzMl8tYS01Xy0xYjAvMi0yYSNhL2RhMmQ0Y2FhLS1kMTFzcw%3D%3D&btag=e000b8000&expire=1757968127&l=202509151428319AFCA83FC99E3D32CAE6&ply_type=3&policy=3&signature=fda38b494d2c37a677b9e702b0ce8fd6&tk=0',\n  \n  // Notion配置\n  notionToken: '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',\n  notionDatabaseId: '26f73f82392480a596677f4654335a3f0',\n  \n  // 可选信息（可以留空）\n  duration: null,           // 音乐时长（秒）\n  genre: '流行',            // 音乐类型\n  source: '手动添加',       // 数据来源\n  tags: [],                // 标签\n  coverUrl: '',            // 封面图片URL\n  description: '',         // 音乐描述\n  \n  // 自动生成的信息\n  collectTime: new Date().toISOString(),\n  batchId: `manual_${Date.now()}`\n};\n\n// 验证必要字段\nif (!musicData.musicName) {\n  throw new Error('请填写音乐名称');\n}\nif (!musicData.musicAuthor) {\n  throw new Error('请填写音乐作者');\n}\nif (!musicData.playUrl) {\n  throw new Error('请填写播放网址');\n}\n\nconsole.log('准备保存音乐数据:', musicData.musicName, 'by', musicData.musicAuthor);\n\nreturn [{ json: musicData }];"
+      },
+      "id": "fn-music-data",
+      "name": "音乐数据配置",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-600, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/pages",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "Bearer ={{$json.notionToken}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "jsonParameters": true,
+        "body": "={\n  \"parent\": {\n    \"database_id\": \"{{$json.notionDatabaseId}}\"\n  },\n  \"properties\": {\n    \"音乐名称\": {\n      \"title\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.musicName}}\"\n          }\n        }\n      ]\n    },\n    \"音乐作者\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.musicAuthor}}\"\n          }\n        }\n      ]\n    },\n    \"音乐原创\": {\n      \"checkbox\": {{$json.musicOriginal}}\n    },\n    \"播放网址\": {\n      \"url\": \"{{$json.playUrl}}\"\n    },\n    \"音乐类型\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.genre || ''}}\"\n          }\n        }\n      ]\n    },\n    \"数据来源\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.source}}\"\n          }\n        }\n      ]\n    },\n    \"采集时间\": {\n      \"date\": {\n        \"start\": \"{{$json.collectTime}}\"\n      }\n    },\n    \"批次ID\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.batchId}}\"\n          }\n        }\n      ]\n    },\n    \"时长\": {\n      \"number\": {{$json.duration || null}}\n    },\n    \"封面图\": {\n      \"url\": \"{{$json.coverUrl || ''}}\"\n    },\n    \"描述\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.description || ''}}\"\n          }\n        }\n      ]\n    }\n  }\n}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-save-to-notion",
+      "name": "保存到Notion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-400, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 显示保存结果\nconst item = items[0];\nconst response = item.json;\n\nif (response.id) {\n  // 保存成功\n  const result = {\n    success: true,\n    message: `✅ 音乐 \"${item.json.musicName}\" by \"${item.json.musicAuthor}\" 已成功保存到Notion`,\n    notionPageId: response.id,\n    notionUrl: response.url,\n    savedAt: new Date().toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})\n  };\n  \n  console.log('保存成功:', result.message);\n  console.log('Notion页面ID:', result.notionPageId);\n  console.log('Notion链接:', result.notionUrl);\n  \n  return [{ json: result }];\n} else {\n  // 保存失败\n  const result = {\n    success: false,\n    message: '❌ 保存失败',\n    error: response.message || response.error || '未知错误',\n    details: response\n  };\n  \n  console.error('保存失败:', result.error);\n  throw new Error(`保存失败: ${result.error}`);\n}"
+      },
+      "id": "fn-result",
+      "name": "显示结果",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-200, 200]
+    }
+  ],
+  "connections": {
+    "手动触发": {
+      "main": [
+        [
+          {
+            "node": "音乐数据配置",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "音乐数据配置": {
+      "main": [
+        [
+          {
+            "node": "保存到Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "保存到Notion": {
+      "main": [
+        [
+          {
+            "node": "显示结果",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": {},
+  "pinData": {}
+}
+

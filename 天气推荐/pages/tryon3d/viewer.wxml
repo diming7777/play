@@ -1,0 +1,16 @@
+<view wx:if="{{ready && viewerUrl}}" class="webview-wrap">
+  <web-view src="{{viewerUrl}}" bindmessage="onWebViewMessage"></web-view>
+</view>
+
+<view wx:else class="viewer-page">
+  <view class="card empty-card fade-in">
+    <text class="empty-title">3D 暂不可用</text>
+    <text class="empty-text">{{reason || '运行时尚未就绪'}}</text>
+    <text class="summary-text">{{outfitSummary || '暂无可展示搭配'}}</text>
+    <view class="fallback-actions">
+      <button class="ghost-btn mini-btn" bindtap="openPicker">去选衣服</button>
+      <button class="ghost-btn mini-btn" bindtap="goWardrobe">去衣橱</button>
+      <button class="primary-btn mini-btn" bindtap="openConfig">去开启 3D</button>
+    </view>
+  </view>
+</view>

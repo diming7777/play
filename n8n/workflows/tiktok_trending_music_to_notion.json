@@ -1,0 +1,282 @@
+{
+  "name": "TikTok热门视频音乐抓取 → Notion",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "value": "0 0 */6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-trigger-tiktok",
+      "name": "每6小时执行",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [-1200, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// ========================\n// TikTok热门音乐抓取配置\n// ========================\n\nconst config = {\n  // Notion 配置 (从现有工作流复制)\n  notionToken: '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',\n  notionDatabaseId: '26f73f82392480a596677f4654335a3f0', // 可以使用现有数据库或创建新的\n  \n  // TikTok API配置 (需要配置实际的API服务)\n  tiktokApiKey: 'YOUR_TIKTOK_API_KEY',           // ✏️ 填写您的TikTok API Key\n  tiktokApiSecret: 'YOUR_TIKTOK_API_SECRET',     // ✏️ 填写您的TikTok API Secret\n  \n  // 或者使用第三方服务 (如RapidAPI上的TikTok API)\n  rapidApiKey: 'YOUR_RAPIDAPI_KEY',              // ✏️ 填写RapidAPI Key\n  rapidApiHost: 'tiktok-scraper7.p.rapidapi.com', // RapidAPI主机\n  \n  // 抓取配置\n  maxMusicCount: 20,                             // 每次抓取最多音乐数量\n  trendingRegion: 'US',                          // 热门地区 (US, CN, JP等)\n  musicCategory: 'trending',                     // 音乐分类\n  \n  // 筛选配置\n  filters: {\n    enabled: true,\n    minDuration: 15,                             // 最小时长(秒)\n    maxDuration: 180,                            // 最大时长(秒)\n    excludeKeywords: ['广告', '推销'],            // 排除关键词\n    requireOriginal: false                       // 是否只要原创音乐\n  },\n  \n  // Telegram通知 (可选)\n  telegramBotToken: 'YOUR_BOT_TOKEN',            // ✏️ Telegram Bot Token (可选)\n  telegramChatId: '-1001234567890',              // ✏️ Telegram Chat ID (可选)\n  enableTelegramNotify: false                    // 是否启用Telegram通知\n};\n\n// 验证配置\nif (!config.notionToken) {\n  throw new Error('请配置 Notion Token');\n}\nif (!config.notionDatabaseId) {\n  throw new Error('请配置 Notion Database ID');\n}\n\nconsole.log('TikTok热门音乐抓取开始 - 目标数量:', config.maxMusicCount);\n\nreturn [{ \n  json: {\n    ...config,\n    timestamp: new Date().toISOString(),\n    batchId: `tiktok_music_${Date.now()}`\n  }\n}];"
+      },
+      "id": "fn-config-tiktok",
+      "name": "TikTok配置参数",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-1000, 200]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://tiktok-scraper7.p.rapidapi.com/music/trending",
+        "sendQuery": true,
+        "queryParametersUi": {
+          "parameter": [
+            {
+              "name": "region",
+              "value": "={{$json.trendingRegion}}"
+            },
+            {
+              "name": "count",
+              "value": "={{$json.maxMusicCount}}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "X-RapidAPI-Key",
+              "value": "={{$json.rapidApiKey}}"
+            },
+            {
+              "name": "X-RapidAPI-Host",
+              "value": "={{$json.rapidApiHost}}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "http-tiktok-trending",
+      "name": "获取TikTok热门音乐",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-800, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 解析TikTok热门音乐数据并应用筛选\nconst results = [];\n\nfor (const item of items) {\n  const response = item.json;\n  const config = item.json;\n  \n  console.log('TikTok API 响应:', JSON.stringify(response, null, 2));\n  \n  // 检查API响应 (根据实际API调整)\n  if (!response || !response.data) {\n    console.error('TikTok API 响应无效');\n    continue;\n  }\n  \n  const musicList = response.data.music || response.data || [];\n  \n  for (const music of musicList) {\n    // 根据实际API响应结构调整字段映射\n    const musicInfo = {\n      // 基础音乐信息\n      musicName: music.title || music.name || music.music_name || '未知音乐',\n      musicAuthor: music.author || music.artist || music.creator || '未知作者',\n      musicOriginal: music.original || music.is_original || true,\n      playUrl: music.play_url || music.url || music.audio_url || '',\n      \n      // 额外信息\n      duration: parseInt(music.duration || 0),\n      coverUrl: music.cover || music.thumbnail || '',\n      musicId: music.id || music.music_id || '',\n      \n      // 统计数据\n      useCount: parseInt(music.use_count || music.video_count || 0),\n      popularity: music.popularity || music.score || 0,\n      \n      // 分类和标签\n      genre: music.genre || '流行',\n      tags: music.tags || [],\n      \n      // 时间信息\n      createTime: music.create_time ? new Date(music.create_time * 1000).toISOString() : new Date().toISOString(),\n      collectTime: new Date().toISOString(),\n      \n      // 来源信息\n      source: 'TikTok Trending',\n      region: config.trendingRegion,\n      batchId: config.batchId,\n      \n      // 保留配置\n      notionToken: config.notionToken,\n      notionDatabaseId: config.notionDatabaseId,\n      telegramBotToken: config.telegramBotToken,\n      telegramChatId: config.telegramChatId,\n      enableTelegramNotify: config.enableTelegramNotify,\n      filters: config.filters\n    };\n    \n    // 应用筛选规则\n    if (config.filters.enabled) {\n      let shouldSkip = false;\n      const filters = config.filters;\n      \n      // 时长筛选\n      if (musicInfo.duration > 0) {\n        if (musicInfo.duration < filters.minDuration || musicInfo.duration > filters.maxDuration) {\n          console.log(`⏭️ 时长筛选: ${musicInfo.duration}秒 - ${musicInfo.musicName}`);\n          shouldSkip = true;\n        }\n      }\n      \n      // 关键词筛选\n      if (!shouldSkip && filters.excludeKeywords && filters.excludeKeywords.length > 0) {\n        const titleLower = musicInfo.musicName.toLowerCase();\n        for (const keyword of filters.excludeKeywords) {\n          if (titleLower.includes(keyword.toLowerCase())) {\n            console.log(`🚫 关键词筛选: '${keyword}' - ${musicInfo.musicName}`);\n            shouldSkip = true;\n            break;\n          }\n        }\n      }\n      \n      // 原创筛选\n      if (!shouldSkip && filters.requireOriginal && !musicInfo.musicOriginal) {\n        console.log(`🎵 原创筛选: 非原创 - ${musicInfo.musicName}`);\n        shouldSkip = true;\n      }\n      \n      if (shouldSkip) continue;\n    }\n    \n    // 检查必要字段\n    if (!musicInfo.playUrl && !musicInfo.musicId) {\n      console.error('❌ 缺少播放链接或音乐ID，跳过此音乐');\n      continue;\n    }\n    \n    console.log(`✅ 音乐通过筛选: [${musicInfo.musicAuthor}] ${musicInfo.musicName}`);\n    results.push({ json: musicInfo });\n  }\n}\n\nif (results.length === 0) {\n  console.log('🔍 没有音乐通过筛选');\n  return [];\n}\n\nconsole.log(`🎵 共 ${results.length} 首音乐通过筛选，准备保存到Notion`);\nreturn results;"
+      },
+      "id": "fn-parse-music",
+      "name": "解析音乐数据",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-600, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/pages",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "Bearer ={{$json.notionToken}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "jsonParameters": true,
+        "body": "={\n  \"parent\": {\n    \"database_id\": \"{{$json.notionDatabaseId}}\"\n  },\n  \"properties\": {\n    \"音乐名称\": {\n      \"title\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.musicName}}\"\n          }\n        }\n      ]\n    },\n    \"音乐作者\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.musicAuthor}}\"\n          }\n        }\n      ]\n    },\n    \"音乐原创\": {\n      \"checkbox\": {{$json.musicOriginal}}\n    },\n    \"播放网址\": {\n      \"url\": \"{{$json.playUrl}}\"\n    },\n    \"时长\": {\n      \"number\": {{$json.duration}}\n    },\n    \"使用次数\": {\n      \"number\": {{$json.useCount}}\n    },\n    \"热度\": {\n      \"number\": {{$json.popularity}}\n    },\n    \"音乐类型\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.genre}}\"\n          }\n        }\n      ]\n    },\n    \"地区\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.region}}\"\n          }\n        }\n      ]\n    },\n    \"音乐ID\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.musicId}}\"\n          }\n        }\n      ]\n    },\n    \"封面图\": {\n      \"url\": \"{{$json.coverUrl || ''}}\"\n    },\n    \"创建时间\": {\n      \"date\": {\n        \"start\": \"{{$json.createTime}}\"\n      }\n    },\n    \"采集时间\": {\n      \"date\": {\n        \"start\": \"{{$json.collectTime}}\"\n      }\n    },\n    \"数据来源\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.source}}\"\n          }\n        }\n      ]\n    },\n    \"批次ID\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.batchId}}\"\n          }\n        }\n      ]\n    }\n  }\n}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-notion-save-music",
+      "name": "保存音乐到 Notion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-400, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-1",
+              "leftValue": "={{$json.enableTelegramNotify}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-telegram-notify",
+      "name": "是否发送Telegram通知?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [-200, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$json.telegramBotToken}}/sendMessage",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "jsonParameters": true,
+        "body": "={\n  \"chat_id\": \"{{$json.telegramChatId}}\",\n  \"parse_mode\": \"HTML\",\n  \"text\": \"🎵 <b>TikTok热门音乐已保存到Notion</b>\\n\\n<b>音乐名称:</b> {{$json.musicName}}\\n<b>音乐作者:</b> {{$json.musicAuthor}}\\n<b>原创音乐:</b> {{$json.musicOriginal ? '是' : '否'}}\\n<b>时长:</b> {{$json.duration}}秒\\n<b>使用次数:</b> {{$json.useCount}}\\n<b>热度:</b> {{$json.popularity}}\\n<b>地区:</b> {{$json.region}}\\n\\n<b>播放链接:</b> <a href=\\\"{{$json.playUrl}}\\\">点击播放</a>\\n<b>采集时间:</b> {{new Date().toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})}}\\n\\n<i>💾 已自动保存到 Notion 数据库</i>\"\n}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-telegram-notify",
+      "name": "发送Telegram通知",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [0, 100]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 汇总执行结果\nlet totalSaved = 0;\nlet totalNotified = 0;\nconst errors = [];\n\nconst summary = {\n  batchId: items[0]?.json?.batchId || 'unknown',\n  timestamp: new Date().toISOString(),\n  results: []\n};\n\nfor (const item of items) {\n  const response = item.json;\n  const isNotionSaved = response.id ? true : false; // Notion返回页面ID表示成功\n  const isTelegramSent = response.message_id ? true : false; // Telegram返回消息ID表示成功\n  \n  if (isNotionSaved) totalSaved++;\n  if (isTelegramSent) totalNotified++;\n  \n  summary.results.push({\n    musicName: item.json.musicName,\n    musicAuthor: item.json.musicAuthor,\n    notionSaved: isNotionSaved,\n    telegramNotified: isTelegramSent,\n    error: response.message || response.error || null\n  });\n  \n  if (response.error || response.message) {\n    errors.push(`${item.json.musicName}: ${response.error || response.message}`);\n  }\n}\n\nsummary.totalProcessed = items.length;\nsummary.totalSaved = totalSaved;\nsummary.totalNotified = totalNotified;\nsummary.errors = errors;\n\nconsole.log('TikTok热门音乐抓取汇总:', JSON.stringify(summary, null, 2));\n\nreturn [{ json: summary }];"
+      },
+      "id": "fn-summary-music",
+      "name": "执行结果汇总",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [200, 200]
+    }
+  ],
+  "connections": {
+    "每6小时执行": {
+      "main": [
+        [
+          {
+            "node": "TikTok配置参数",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TikTok配置参数": {
+      "main": [
+        [
+          {
+            "node": "获取TikTok热门音乐",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取TikTok热门音乐": {
+      "main": [
+        [
+          {
+            "node": "解析音乐数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析音乐数据": {
+      "main": [
+        [
+          {
+            "node": "保存音乐到 Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "保存音乐到 Notion": {
+      "main": [
+        [
+          {
+            "node": "是否发送Telegram通知?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "是否发送Telegram通知?": {
+      "main": [
+        [
+          {
+            "node": "发送Telegram通知",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "执行结果汇总",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "发送Telegram通知": {
+      "main": [
+        [
+          {
+            "node": "执行结果汇总",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": {},
+  "pinData": {}
+}
+

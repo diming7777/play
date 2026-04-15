@@ -1,0 +1,75 @@
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="page-header fade-in">
+    <text class="page-title">🌍 选择城市</text>
+  </view>
+
+  <!-- 搜索卡片 -->
+  <view class="card search-card fade-in">
+    <view class="search-box">
+      <text class="search-icon">🔍</text>
+      <input 
+        class="search-input" 
+        placeholder="输入城市名（中文/拼音/英文）" 
+        value="{{q}}" 
+        bindinput="onInput" 
+        confirm-type="search" 
+        bindconfirm="search" 
+      />
+    </view>
+    <view class="search-actions">
+      <button class="primary-btn search-btn" bindtap="search">
+        <text class="btn-icon">🔍</text>
+        <text>搜索</text>
+      </button>
+      <button class="ghost-btn location-btn" bindtap="useLocation">
+        <text class="btn-icon">📍</text>
+        <text>使用定位</text>
+      </button>
+    </view>
+    <view class="hint">
+      <text class="hint-icon">💡</text>
+      <text>找不到时可换关键词，如“东城”“沈河”“浦东”</text>
+    </view>
+  </view>
+
+  <!-- 热门城市 -->
+  <view class="card hot-cities-card fade-in" style="animation-delay: 0.1s;">
+    <view class="card-header">
+      <text class="card-icon">🔥</text>
+      <text class="card-title">热门城市</text>
+    </view>
+    <view class="hot-tags">
+      <block wx:for="{{hotCities}}" wx:key="name">
+        <view class="hot-tag" bindtap="select" data-item="{{item}}">
+          <text class="tag-icon">🏙️</text>
+          <text class="tag-text">{{item.name}}</text>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <!-- 搜索结果 -->
+  <view wx:if="{{results.length > 0}}" class="card results-card fade-in" style="animation-delay: 0.2s;">
+    <view class="card-header">
+      <text class="card-icon">📍</text>
+      <text class="card-title">搜索结果</text>
+      <view class="result-count">{{results.length}}个</view>
+    </view>
+    <view class="results-list">
+      <block wx:for="{{results}}" wx:key="index">
+        <view class="result-item" bindtap="select" data-item="{{item}}">
+          <view class="result-left">
+            <text class="result-icon">🌆</text>
+            <view class="result-info">
+              <view class="result-title">{{item.city || item.name}}</view>
+              <view class="result-subtitle">{{item.displayName}}</view>
+            </view>
+          </view>
+          <text class="result-arrow">›</text>
+        </view>
+      </block>
+    </view>
+  </view>
+</view>
+

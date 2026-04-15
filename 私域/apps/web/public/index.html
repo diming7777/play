@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>聚货台 - 多站点商品聚合比价</title>
+    <meta
+      name="description"
+      content="聚合多个私域网站商品，一次搜索查看多站点价格与库存。"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/main.css" />
+    <script type="module" src="/assets/main.js" defer></script>
+  </head>
+  <body>
+    <div class="bg-layer"></div>
+    <div class="halo halo-a"></div>
+    <div class="halo halo-b"></div>
+
+    <nav class="top-nav">
+      <div class="nav-inner">
+        <a class="brand-link" href="/">聚货台</a>
+        <div class="status-row">
+          <span id="db-status-tag" class="status-chip">数据库状态: 检测中</span>
+          <a class="console-link" href="/admin.html">导入后台</a>
+          <a class="console-link" href="/sources.html">采集后台</a>
+          <a class="console-link" href="/ads.html">广告后台</a>
+        </div>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <p class="badge">多来源聚合 · 广告变现版</p>
+      <h1>搜索一次，看到多个网站的同款商品价格</h1>
+      <p class="subline">
+        覆盖私域小店、独立站和品牌站。对比价格、库存、更新时间，点击直达购买。
+      </p>
+
+      <form id="search-form" class="search-panel">
+        <label class="field field-query">
+          <span>商品关键词</span>
+          <input
+            id="query-input"
+            name="query"
+            type="search"
+            placeholder="例如：iPhone 15 / WH-1000XM5 / Dyson V12"
+            autocomplete="off"
+          />
+        </label>
+
+        <label class="field field-sort">
+          <span>排序方式</span>
+          <select id="sort-select" name="sort">
+            <option value="relevance">综合相关度</option>
+            <option value="price_asc">最低价优先</option>
+          </select>
+        </label>
+
+        <button id="search-button" type="submit">立即搜索</button>
+      </form>
+
+      <div class="quick-tags" id="quick-tags">
+        <button type="button" data-q="iphone">iPhone</button>
+        <button type="button" data-q="WH-1000XM5">WH-1000XM5</button>
+        <button type="button" data-q="dyson v12">Dyson V12</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="ad-strip" aria-label="广告位">
+        <div id="search-ad-slot" class="ad-card ad-card-sponsored" data-state="loading">
+          <p class="ad-label">Sponsored</p>
+          <h3>正在匹配推广商品</h3>
+          <p>根据搜索词实时返回赞助位，点击后会跳转到商家页面。</p>
+        </div>
+        <div class="ad-card">
+          <p class="ad-label">广告位 Search Native</p>
+          <h3>搜索置顶位</h3>
+          <p>按关键词出价，实时展示，点击计费。</p>
+        </div>
+      </section>
+
+      <section class="result-head">
+        <div id="meta-line">准备就绪，输入关键词开始搜索。</div>
+        <div id="source-line" class="source-line">当前结果数据源：--</div>
+      </section>
+
+      <section id="result-list" class="result-list" aria-live="polite"></section>
+    </main>
+  </body>
+</html>

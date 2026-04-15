@@ -1,0 +1,52 @@
+.viewer-page {
+  min-height: 100vh;
+  background: #eef4ff;
+  padding: 12px;
+}
+
+.mini-btn {
+  height: 34px;
+  line-height: 34px;
+  border-radius: 10px;
+  font-size: 12px;
+  padding: 0 4px;
+}
+
+.empty-card {
+  text-align: center;
+}
+
+.empty-title {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.empty-text {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.webview-wrap {
+  min-height: 100vh;
+}
+
+.summary-text {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #1e3a8a;
+  line-height: 1.6;
+}
+
+.fallback-actions {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}

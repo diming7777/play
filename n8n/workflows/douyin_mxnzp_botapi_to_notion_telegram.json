@@ -1,0 +1,390 @@
+{
+  "name": "抖音自动采集 → Notion + Telegram (Bot API)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "value": "0 */30 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-trigger-1",
+      "name": "每30分钟执行",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [-1200, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// ========================\n// 配置参数 - 请在此处填写您的凭据和设置\n// ========================\n\nconst config = {\n  // mxnzp API 配置\n  mxnzpAppId: 'tkmvsmiin8yqooxd',               // 您的mxnzp app_id\n  mxnzpAppSecret: '3qSxH96Ju8fVc3aAT7tz6fKMd9OwsM3i', // 您的mxnzp app_secret\n  \n  // Notion 配置\n  notionToken: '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', // 您的Notion Integration Token\n  notionDatabaseId: '26f73f82392480a596677f4654335a3f0', // 您的Notion数据库ID\n  \n  // Telegram Bot API 配置\n  telegramBotToken: 'YOUR_BOT_TOKEN',           // ✏️ 填写您的Bot Token\n  telegramChatId: '-1001234567890',             // ✏️ 填写您的频道/群组Chat ID (数字格式)\n  \n  // 抖音分享链接列表 (可以添加多个)\n  douyinShareUrls: [\n    'https://v.douyin.com/ieFjkzGa/',           // ✏️ 替换为您想监控的真实抖音链接\n    'https://v.douyin.com/ieFjBX2v/',           // ✏️ 可以添加更多链接...\n    // 'https://v.douyin.com/another_url/'\n  ],\n  \n  // 视频类型筛选配置\n  videoFilters: {\n    enabled: true,                              // 是否启用筛选\n    allowedTypes: ['搞笑', '舞蹈', '美食', '音乐', '教学'], // 允许的视频类型关键词\n    minDuration: 5,                            // 最小时长(秒)\n    maxDuration: 180,                          // 最大时长(秒)\n    blockKeywords: ['广告', '推销', '直播']      // 屏蔽关键词\n  },\n  \n  // 其他设置\n  maxVideosPerRun: 3,                         // 每次执行最多处理的视频数\n  enableNotionStorage: true,                  // 是否存储到Notion\n  enableTelegramSend: true                    // 是否发送到Telegram\n};\n\n// 验证必要参数\nif (!config.mxnzpAppId) {\n  throw new Error('请填写正确的 mxnzp App ID');\n}\nif (!config.mxnzpAppSecret) {\n  throw new Error('请填写正确的 mxnzp App Secret');\n}\nif (!config.notionToken) {\n  throw new Error('请填写正确的 Notion Token');\n}\nif (!config.notionDatabaseId) {\n  throw new Error('请填写正确的 Notion Database ID');\n}\nif (!config.telegramBotToken || config.telegramBotToken === 'YOUR_BOT_TOKEN') {\n  throw new Error('请填写正确的 Telegram Bot Token');\n}\nif (!config.telegramChatId || config.telegramChatId === '-1001234567890') {\n  throw new Error('请填写正确的 Telegram Chat ID');\n}\n\n// 过滤有效的分享链接\nconst validUrls = config.douyinShareUrls.filter(url => \n  url && \n  typeof url === 'string' && \n  url.trim() !== '' &&\n  !url.includes('REPLACE_WITH_REAL_URL')\n);\n\nif (validUrls.length === 0) {\n  throw new Error('请添加至少一个有效的抖音分享链接');\n}\n\n// 只处理前N个链接\nconst urlsToProcess = validUrls.slice(0, config.maxVideosPerRun);\n\nconsole.log(`本次将处理 ${urlsToProcess.length} 个抖音链接`);\n\n// 为每个URL创建一个处理项\nreturn urlsToProcess.map(url => ({\n  json: {\n    ...config,\n    shareUrl: url,\n    timestamp: new Date().toISOString()\n  }\n}));"
+      },
+      "id": "fn-config-1",
+      "name": "配置参数 (已填入您的API)",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-1000, 200]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.mxnzp.com/api/douyin/video",
+        "sendQuery": true,
+        "queryParametersUi": {
+          "parameter": [
+            {
+              "name": "url",
+              "value": "={{Buffer.from($json.shareUrl, 'utf8').toString('base64')}}"
+            },
+            {
+              "name": "app_id",
+              "value": "={{$json.mxnzpAppId}}"
+            },
+            {
+              "name": "app_secret",
+              "value": "={{$json.mxnzpAppSecret}}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "http-mxnzp-parse-1",
+      "name": "调用 mxnzp API (正确版本)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-800, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 解析 mxnzp API 响应并应用筛选规则\n// 根据参考工作流的实际使用方式优化\nconst results = [];\n\nfor (const item of items) {\n  const response = item.json;\n  const config = item.json;\n  \n  console.log('mxnzp API 响应:', JSON.stringify(response, null, 2));\n  \n  // 检查响应是否成功 - mxnzp成功返回code=1\n  if (!response || response.code !== 1) {\n    console.error(`mxnzp API 请求失败 - Code: ${response?.code}, Msg: ${response?.msg || '未知错误'}`);\n    continue;\n  }\n  \n  const data = response.data;\n  if (!data) {\n    console.error('响应数据为空');\n    continue;\n  }\n  \n  // 根据参考工作流，mxnzp API返回的数据结构\n  const videoInfo = {\n    // 视频URL在data.url字段\n    videoUrl: data.url,\n    title: data.title || data.desc || '无标题',\n    author: data.author || data.nickname || '未知用户',\n    duration: parseInt(data.duration || data.video_duration || 0),\n    shareUrl: config.shareUrl,\n    coverUrl: data.cover || '',\n    \n    // 时间处理 - mxnzp可能返回时间戳或字符串\n    createTime: (() => {\n      if (data.create_time) {\n        // 如果是时间戳（数字）\n        if (typeof data.create_time === 'number') {\n          return new Date(data.create_time * 1000).toISOString();\n        }\n        // 如果是字符串\n        return new Date(data.create_time).toISOString();\n      }\n      return new Date().toISOString();\n    })(),\n    \n    // 统计信息\n    likes: parseInt(data.digg_count || 0),\n    comments: parseInt(data.comment_count || 0),\n    shares: parseInt(data.share_count || 0),\n    \n    // 保留配置信息\n    notionToken: config.notionToken,\n    notionDatabaseId: config.notionDatabaseId,\n    telegramBotToken: config.telegramBotToken,\n    telegramChatId: config.telegramChatId,\n    enableNotionStorage: config.enableNotionStorage,\n    enableTelegramSend: config.enableTelegramSend,\n    videoFilters: config.videoFilters\n  };\n  \n  // 应用视频筛选规则\n  if (config.videoFilters.enabled) {\n    let shouldSkip = false;\n    const filters = config.videoFilters;\n    \n    // 检查时长筛选（转换为秒）\n    if (videoInfo.duration > 0) {\n      if (videoInfo.duration < filters.minDuration || videoInfo.duration > filters.maxDuration) {\n        console.log(`⏭️ 时长筛选: ${videoInfo.duration}秒 (要求${filters.minDuration}-${filters.maxDuration}秒) - ${videoInfo.title}`);\n        shouldSkip = true;\n      }\n    }\n    \n    // 检查屏蔽关键词\n    if (!shouldSkip && filters.blockKeywords && filters.blockKeywords.length > 0) {\n      const titleLower = videoInfo.title.toLowerCase();\n      for (const keyword of filters.blockKeywords) {\n        if (titleLower.includes(keyword.toLowerCase())) {\n          console.log(`🚫 屏蔽关键词 '${keyword}': ${videoInfo.title}`);\n          shouldSkip = true;\n          break;\n        }\n      }\n    }\n    \n    // 检查允许的类型关键词\n    if (!shouldSkip && filters.allowedTypes && filters.allowedTypes.length > 0) {\n      const titleLower = videoInfo.title.toLowerCase();\n      const hasAllowedType = filters.allowedTypes.some(type => \n        titleLower.includes(type.toLowerCase())\n      );\n      \n      if (!hasAllowedType) {\n        console.log(`🔍 类型筛选: 不匹配 [${filters.allowedTypes.join(', ')}] - ${videoInfo.title}`);\n        shouldSkip = true;\n      }\n    }\n    \n    if (shouldSkip) {\n      continue;\n    }\n  }\n  \n  // 检查必要字段\n  if (!videoInfo.videoUrl) {\n    console.error('❌ 未找到视频下载链接，跳过此视频');\n    continue;\n  }\n  \n  console.log(`✅ 视频通过筛选: [${videoInfo.author}] ${videoInfo.title} (${videoInfo.duration}秒)`);\n  results.push({ json: videoInfo });\n}\n\nif (results.length === 0) {\n  console.log('🔍 没有视频通过筛选或API解析失败');\n  return [];\n}\n\nconsole.log(`🎯 共 ${results.length} 个视频通过筛选，准备处理`);\nreturn results;"
+      },
+      "id": "fn-parse-and-filter-1",
+      "name": "解析并筛选视频",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-600, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-1",
+              "leftValue": "={{$json.enableNotionStorage}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-notion-enabled-1",
+      "name": "是否启用Notion存储?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [-400, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/pages",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "Bearer ={{$json.notionToken}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "jsonParameters": true,
+        "body": "={\n  \"parent\": {\n    \"database_id\": \"{{$json.notionDatabaseId}}\"\n  },\n  \"properties\": {\n    \"标题\": {\n      \"title\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.title}}\"\n          }\n        }\n      ]\n    },\n    \"作者\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.author}}\"\n          }\n        }\n      ]\n    },\n    \"分享链接\": {\n      \"url\": \"{{$json.shareUrl}}\"\n    },\n    \"视频链接\": {\n      \"url\": \"{{$json.videoUrl}}\"\n    },\n    \"时长\": {\n      \"number\": {{$json.duration}}\n    },\n    \"点赞数\": {\n      \"number\": {{$json.likes}}\n    },\n    \"评论数\": {\n      \"number\": {{$json.comments}}\n    },\n    \"分享数\": {\n      \"number\": {{$json.shares}}\n    },\n    \"创建时间\": {\n      \"date\": {\n        \"start\": \"{{$json.createTime}}\"\n      }\n    },\n    \"采集时间\": {\n      \"date\": {\n        \"start\": \"{{new Date().toISOString()}}\"\n      }\n    },\n    \"封面图\": {\n      \"url\": \"{{$json.coverUrl || ''}}\"\n    },\n    \"数据来源\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"mxnzp API + Bot API\"\n          }\n        }\n      ]\n    }\n  }\n}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-notion-create-1",
+      "name": "存储到 Notion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-200, 100]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-1",
+              "leftValue": "={{$json.enableTelegramSend}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-telegram-enabled-1",
+      "name": "是否启用Telegram发送?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [0, 200]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$json.videoUrl}}",
+        "responseFormat": "file",
+        "options": {
+          "response": {
+            "binaryPropertyName": "video_data"
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "http-download-video-1",
+      "name": "下载视频",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [200, 100]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 准备 Telegram Bot API 发送的数据\n// 使用HTML格式化消息\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n  \n  // 添加延时避免频率限制\n  if (i > 0) {\n    await new Promise(resolve => setTimeout(resolve, 3000)); // 每个视频间隔3秒\n  }\n  \n  // 准备详细的视频描述 - 使用HTML格式\n  const caption = [\n    `<b>🎬 ${item.json.title}</b>`,\n    `<b>👤 作者:</b> ${item.json.author}`,\n    `<b>⏱️ 时长:</b> ${item.json.duration}秒`,\n    '',\n    '<b>📊 数据统计:</b>',\n    `❤️ 点赞: <code>${item.json.likes || 0}</code>`,\n    `💬 评论: <code>${item.json.comments || 0}</code>`,\n    `🔄 分享: <code>${item.json.shares || 0}</code>`,\n    '',\n    `<b>🔗 原链接:</b> <a href=\"${item.json.shareUrl}\">查看原视频</a>`,\n    `<b>📅 采集时间:</b> ${new Date().toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai'})}`,\n    '',\n    '<i>🔍 数据来源: mxnzp API + Bot API</i>'\n  ].join('\\n');\n  \n  // 限制caption长度 (Telegram限制1024字符)\n  const maxLength = 1020;\n  const finalCaption = caption.length > maxLength ? \n    caption.substring(0, maxLength) + '...' : caption;\n  \n  // 更新项目数据\n  items[i].json.videoCaption = finalCaption;\n}\n\nreturn items;"
+      },
+      "id": "fn-prepare-telegram-1",
+      "name": "准备 Telegram Bot API 数据",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [400, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$json.telegramBotToken}}/sendVideo",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Content-Type",
+              "value": "multipart/form-data"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "chat_id",
+              "value": "={{$json.telegramChatId}}"
+            },
+            {
+              "name": "caption",
+              "value": "={{$json.videoCaption}}"
+            },
+            {
+              "name": "parse_mode",
+              "value": "HTML"
+            },
+            {
+              "name": "disable_notification",
+              "value": "false"
+            }
+          ]
+        },
+        "sendBinaryData": true,
+        "binaryPropertyName": "video_data",
+        "binaryParameterName": "video",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "http-telegram-send-1",
+      "name": "发送到 Telegram (Bot API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [600, 100]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 汇总执行结果\nconst summary = {\n  totalProcessed: items.length,\n  timestamp: new Date().toISOString(),\n  telegramResults: items.map(item => {\n    const response = item.json;\n    return {\n      title: item.json.title,\n      author: item.json.author,\n      telegramSuccess: response.ok || false,\n      messageId: response.result?.message_id || null,\n      error: response.description || null\n    };\n  })\n};\n\nconsole.log('Telegram Bot API 执行汇总:', JSON.stringify(summary, null, 2));\n\nreturn [{ json: summary }];"
+      },
+      "id": "fn-summary-1",
+      "name": "执行汇总",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [800, 200]
+    }
+  ],
+  "connections": {
+    "每30分钟执行": {
+      "main": [
+        [
+          {
+            "node": "配置参数 (已填入您的API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "配置参数 (已填入您的API)": {
+      "main": [
+        [
+          {
+            "node": "调用 mxnzp API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用 mxnzp API": {
+      "main": [
+        [
+          {
+            "node": "解析并筛选视频",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析并筛选视频": {
+      "main": [
+        [
+          {
+            "node": "是否启用Notion存储?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "是否启用Notion存储?": {
+      "main": [
+        [
+          {
+            "node": "存储到 Notion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "是否启用Telegram发送?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "存储到 Notion": {
+      "main": [
+        [
+          {
+            "node": "是否启用Telegram发送?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "是否启用Telegram发送?": {
+      "main": [
+        [
+          {
+            "node": "下载视频",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "执行汇总",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "下载视频": {
+      "main": [
+        [
+          {
+            "node": "准备 Telegram Bot API 数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "准备 Telegram Bot API 数据": {
+      "main": [
+        [
+          {
+            "node": "发送到 Telegram (Bot API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "发送到 Telegram (Bot API)": {
+      "main": [
+        [
+          {
+            "node": "执行汇总",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": {},
+  "pinData": {}
+}

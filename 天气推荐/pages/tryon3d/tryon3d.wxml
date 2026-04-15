@@ -1,0 +1,59 @@
+<view class="container tryon-page">
+  <view class="card picker-card fade-in">
+    <view class="picker-title">选衣服</view>
+    <view class="picker-subtitle">这里仅负责选择试穿衣服，衣橱只负责上传和管理</view>
+    <view class="top-actions">
+      <button class="action-btn nav-btn" bindtap="goWardrobe">去衣橱管理</button>
+      <button class="action-btn primary" bindtap="openViewer">应用并进入3D试穿</button>
+    </view>
+    <view class="summary">{{outfitSummary || '暂无搭配，请先从下方槽位选择衣服'}}</view>
+    <view wx:if="{{syncHint}}" class="sync-row">
+      <text class="sync-text">{{syncHint}}</text>
+      <text wx:if="{{syncingTextures}}" class="sync-dot">同步中</text>
+    </view>
+    <view wx:if="{{!hasAnyChoices}}" class="empty-hint-row">
+      <text class="empty-hint-text">当前衣橱暂无可用图片，仍可先进入3D预览</text>
+      <text class="empty-hint-link" bindtap="goWardrobe">去衣橱上传</text>
+    </view>
+  </view>
+
+  <view class="card picker-card fade-in">
+    <view class="picker-title">从衣橱选择试衣图片</view>
+    <block wx:for="{{slotCards}}" wx:key="key">
+      <view class="slot-block">
+        <view class="slot-head">
+          <text class="slot-name">{{item.label}}</text>
+          <text class="slot-current">
+            {{item.selected ? (item.selected.category + ' #' + (item.selected.index + 1)) : '未选择'}}
+          </text>
+          <text class="slot-clear" data-slot="{{item.key}}" bindtap="clearSlotSelection">清空</text>
+        </view>
+        <scroll-view scroll-x class="pick-scroll" enable-flex="true">
+          <view class="pick-list">
+            <view
+              wx:for="{{item.choices}}"
+              wx:key="id"
+              wx:for-item="choice"
+              class="pick-item {{item.selected && item.selected.id === choice.id ? 'active' : ''}}"
+              data-slot="{{item.key}}"
+              data-id="{{choice.id}}"
+              bindtap="selectSlotItem"
+            >
+              <image class="pick-img" src="{{choice.localUrl}}" mode="aspectFill"></image>
+              <text class="pick-tag">{{choice.category}}</text>
+            </view>
+            <view wx:if="{{!item.choices || item.choices.length === 0}}" class="pick-empty">
+              该槽位暂无上传图片
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+    </block>
+  </view>
+
+  <view wx:if="{{!ready}}" class="card empty-card fade-in">
+    <text class="empty-title">3D 暂不可用</text>
+    <text class="empty-text">{{reason}}</text>
+    <button class="action-btn primary wide" bindtap="openConfig">去开启 3D</button>
+  </view>
+</view>

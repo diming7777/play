@@ -1,0 +1,229 @@
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="page-header fade-in">
+    <text class="page-title">⚙️ 设置</text>
+  </view>
+
+  <!-- AI配置卡片 -->
+  <view class="card settings-card fade-in">
+    <view class="card-title">
+      <text class="title-icon">🧠</text>
+      <text class="title-text">AI 配置</text>
+    </view>
+    <view class="card-desc">配置 AI 服务，获得智能穿搭推荐</view>
+    
+    <view class="form-group">
+      <view class="form-label">
+        <text>DeepSeek API Key</text>
+        <text class="label-badge required">AI必需</text>
+      </view>
+      <input 
+        value="{{deepseekKey}}" 
+        bindinput="onKeyChange" 
+        placeholder="请输入你的 DeepSeek API Key" 
+        class="form-input" 
+        password="{{true}}"
+      />
+    </view>
+    
+    <!-- 高级选项（默认折叠） -->
+    <view class="advanced-toggle" bindtap="toggleAdvanced">
+      <text>{{showAdvanced ? '▼' : '▶'}} 高级选项</text>
+    </view>
+    
+    <view wx:if="{{showAdvanced}}" class="advanced-options">
+      <view class="form-group">
+        <view class="form-label">
+          <text>服务端地址</text>
+          <text class="label-badge">调试可配</text>
+        </view>
+        <input
+          value="{{serverBaseUrl}}"
+          bindinput="onServerBaseUrlChange"
+          placeholder="http://127.0.0.1:8787"
+          class="form-input"
+        />
+        <text class="input-tip">真机调试请填写电脑局域网地址，例如 http://192.168.x.x:8787</text>
+      </view>
+
+      <view class="form-group">
+        <view class="form-label">
+          <text>API Base URL</text>
+          <text class="label-badge">默认已配置</text>
+        </view>
+        <input 
+          value="{{deepseekBase}}" 
+          bindinput="onBaseChange" 
+          placeholder="https://api.deepseek.com（默认）" 
+          class="form-input" 
+        />
+      </view>
+      
+      <view class="form-group">
+        <view class="form-label">
+          <text>Model</text>
+          <text class="label-badge">默认已配置</text>
+        </view>
+        <input 
+          value="{{deepseekModel}}" 
+          bindinput="onModelChange" 
+          placeholder="deepseek-chat（默认）" 
+          class="form-input" 
+        />
+      </view>
+
+      <view class="form-group">
+        <view class="form-label">
+          <text>订阅模板ID</text>
+          <text class="label-badge">可选</text>
+        </view>
+        <input
+          value="{{subscribeTemplateIds}}"
+          bindinput="onTemplateIdsChange"
+          placeholder="多个模板ID用逗号分隔（最多3个）"
+          class="form-input"
+        />
+      </view>
+
+      <view class="form-group">
+        <view class="form-label">
+          <text>Admin Token</text>
+          <text class="label-badge">推送联调</text>
+        </view>
+        <input
+          value="{{adminApiToken}}"
+          bindinput="onAdminTokenChange"
+          placeholder="用于 /api/wx/push-daily（可选）"
+          class="form-input"
+          password="{{true}}"
+        />
+      </view>
+    </view>
+    
+    <view class="info-box">
+      <text class="info-icon">🔒</text>
+      <text class="info-text">API Key 仅保存在本地；未配置也可查看天气与基础推荐</text>
+    </view>
+    
+    <!-- 测试按钮 -->
+    <button class="test-btn {{testStatus === 'loading' ? 'loading' : ''}}" bindtap="testApiConnection" disabled="{{testStatus === 'loading'}}">
+      <text wx:if="{{testStatus === 'loading'}}">⏳ 测试中...</text>
+      <text wx:elif="{{testStatus === 'success'}}">✅ 连接成功</text>
+      <text wx:elif="{{testStatus === 'fail'}}">❌ 连接失败</text>
+      <text wx:else>🔌 测试 API 连接</text>
+    </button>
+    <view wx:if="{{testMessage}}" class="test-result {{testStatus}}">
+      <text>{{testMessage}}</text>
+    </view>
+  </view>
+
+  <!-- 天气数据源卡片 -->
+  <view class="card settings-card fade-in" style="animation-delay: 0.1s;">
+    <view class="card-title">
+      <text class="title-icon">☁️</text>
+      <text class="title-text">天气数据源</text>
+    </view>
+    <view class="card-desc">选择天气数据提供商</view>
+    
+    <view class="form-group">
+      <view class="form-label">
+        <text>数据源</text>
+      </view>
+      <picker mode="selector" range="{{providers}}" value="{{providerIndex}}" bindchange="onProviderChange">
+        <view class="picker-view">
+          <text>{{providers[providerIndex]}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+    
+    <view wx:if="{{providerIndex === 1}}" class="info-box" style="margin-top:8px;">
+      <text class="info-icon">⚠️</text>
+      <text class="info-text">和风天气 Key 需要配置在服务端环境变量 QWEATHER_KEY</text>
+    </view>
+  </view>
+
+  <!-- 3D角色实验室 -->
+  <view class="card settings-card fade-in" style="animation-delay: 0.15s;">
+    <view class="card-title">
+      <text class="title-icon">🕹️</text>
+      <text class="title-text">3D角色实验室</text>
+    </view>
+    <view class="card-desc">配置 Live2D / WebGL 运行时，验证游戏角色标准链路</view>
+
+    <view class="info-box">
+      <text class="info-icon">🚀</text>
+      <text class="info-text">实验室支持运行时地址、manifest、画质档位和 payload 下发检查</text>
+    </view>
+
+    <button class="ghost-btn lab-btn" bindtap="openAvatar3DLab">进入实验室</button>
+  </view>
+
+  <!-- 微信订阅卡片 -->
+  <view class="card settings-card fade-in" style="animation-delay: 0.17s;">
+    <view class="card-title">
+      <text class="title-icon">🔔</text>
+      <text class="title-text">微信每日提醒</text>
+    </view>
+    <view class="card-desc">先登录拿会话，再完成订阅登记。推荐先保存服务端地址。</view>
+
+    <view class="status-row">
+      <text class="status-label">登录状态</text>
+      <text class="status-value {{wxLoggedIn ? 'ok' : 'warn'}}">{{wxLoggedIn ? '已登录' : '未登录'}}</text>
+    </view>
+    <view class="status-row">
+      <text class="status-label">用户标识</text>
+      <text class="status-value">{{wxOpenidText}}</text>
+    </view>
+    <view wx:if="{{wxExpireText}}" class="status-row">
+      <text class="status-label">会话有效期</text>
+      <text class="status-value">{{wxExpireText}}</text>
+    </view>
+
+    <view class="wx-actions">
+      <button class="ghost-btn wx-action-btn" bindtap="onWxLoginTap" loading="{{loginLoading}}" disabled="{{loginLoading}}">
+        微信登录
+      </button>
+      <button class="primary-btn wx-action-btn" bindtap="onSubscribeTap" loading="{{subscribeLoading}}" disabled="{{subscribeLoading}}">
+        订阅每日提醒
+      </button>
+    </view>
+
+    <view class="wx-actions single">
+      <button class="ghost-btn wx-action-btn wx-push-btn" bindtap="onPushDailyTap" loading="{{pushLoading}}" disabled="{{pushLoading}}">
+        开发联调：发送一次提醒
+      </button>
+    </view>
+
+    <view wx:if="{{subscribeMessage}}" class="info-box" style="margin-top: 10px;">
+      <text class="info-icon">📌</text>
+      <text class="info-text">{{subscribeMessage}}</text>
+    </view>
+    <view wx:if="{{pushMessage}}" class="info-box" style="margin-top: 10px;">
+      <text class="info-icon">🧪</text>
+      <text class="info-text">{{pushMessage}}</text>
+    </view>
+  </view>
+
+  <!-- 关于卡片 -->
+  <view class="card settings-card fade-in" style="animation-delay: 0.22s;">
+    <view class="card-title">
+      <text class="title-icon">ℹ️</text>
+      <text class="title-text">关于</text>
+    </view>
+    <view class="card-desc">天气穿搭推荐小程序 v1.0</view>
+    
+    <view class="info-box">
+      <text class="info-icon">💡</text>
+      <text class="info-text">根据天气和衣橱，智能推荐每日穿搭</text>
+    </view>
+  </view>
+  
+  <!-- 保存按钮 -->
+  <view class="save-section fade-in" style="animation-delay: 0.3s;">
+    <button class="primary-btn save-btn" bindtap="save">
+      <text class="btn-icon">💾</text>
+      <text>保存设置</text>
+    </button>
+  </view>
+</view>

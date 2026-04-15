@@ -1,0 +1,279 @@
+{
+  "name": "Douyin API → Notion + Telegram",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-1200, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 配置参数 - 请在此处填写您的凭据\nconst config = {\n  // DouyinApi 配置 - 本地部署的 Flask 应用\n  douyinApiBaseUrl: 'http://localhost:5000', // 替换为您部署的DouyinApi地址\n  \n  // Notion 配置\n  notionToken: 'secret_xxxxxxxxxxxxxxxxx', // 替换为您的Notion Integration Token\n  notionDatabaseId: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', // 替换为您的Notion数据库ID\n  \n  // Telegram 配置\n  telegramChatId: '@your_channel_or_chat_id', // 替换为您的Telegram频道或聊天ID\n  \n  // 搜索方式选择: 'keyword' 或 'user' 或 'video'\n  searchType: 'keyword',\n  \n  // 搜索参数\n  searchKeywords: [\n    '搞笑', // 关键词搜索\n    '舞蹈',\n    // '美食'\n  ],\n  \n  // 用户搜索（当searchType为'user'时使用）\n  usernames: [\n    // 'some_username',\n  ],\n  \n  // 视频ID搜索（当searchType为'video'时使用）\n  videoIds: [\n    // 'video_id_1',\n  ],\n  \n  // 视频数量限制\n  maxVideos: 5\n};\n\n// 验证必要参数\nif (!config.douyinApiBaseUrl || !config.notionToken || !config.notionDatabaseId || !config.telegramChatId) {\n  throw new Error('请填写必要的API凭据：DouyinApi URL, Notion Token, Database ID, 和 Telegram Chat ID');\n}\n\n// 根据搜索类型创建工作项\nlet searchItems = [];\nif (config.searchType === 'keyword') {\n  searchItems = config.searchKeywords.filter(Boolean);\n} else if (config.searchType === 'user') {\n  searchItems = config.usernames.filter(Boolean);\n} else if (config.searchType === 'video') {\n  searchItems = config.videoIds.filter(Boolean);\n}\n\nconst items = searchItems.map(searchItem => ({\n  json: {\n    ...config,\n    searchItem: searchItem\n  }\n}));\n\nreturn items.length > 0 ? items : [{ json: { ...config, searchItem: '热门' } }];"
+      },
+      "id": "fn-config-1",
+      "name": "配置参数 (在此填写)",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-1000, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 根据搜索类型构建API请求\nconst item = items[0]; // 获取第一个项目\nconst config = item.json;\n\nlet apiEndpoint = '';\nlet requestParams = {};\n\nswitch (config.searchType) {\n  case 'keyword':\n    // 话题推荐或关键词搜索\n    apiEndpoint = '/api/topic/recommend';\n    requestParams = {\n      keyword: config.searchItem,\n      count: config.maxVideos || 5\n    };\n    break;\n    \n  case 'user':\n    // 用户搜索\n    apiEndpoint = '/api/user/search';\n    requestParams = {\n      username: config.searchItem,\n      count: config.maxVideos || 5\n    };\n    break;\n    \n  case 'video':\n    // 视频获取\n    apiEndpoint = '/api/video/get';\n    requestParams = {\n      video_id: config.searchItem\n    };\n    break;\n    \n  default:\n    // 默认使用话题推荐\n    apiEndpoint = '/api/topic/recommend';\n    requestParams = {\n      keyword: config.searchItem || '热门',\n      count: config.maxVideos || 5\n    };\n}\n\n// 构建完整的URL\nconst fullUrl = `${config.douyinApiBaseUrl}${apiEndpoint}`;\n\n// 返回请求配置\nreturn [{\n  json: {\n    ...config,\n    apiUrl: fullUrl,\n    requestParams: requestParams\n  }\n}];"
+      },
+      "id": "fn-build-request-1",
+      "name": "构建API请求",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-900, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$json.apiUrl}}",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "jsonParameters": true,
+        "body": "={{JSON.stringify($json.requestParams)}}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "http-douyin-api-1",
+      "name": "调用 DouyinApi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-700, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 解析 DouyinApi 返回的视频数据\n// 根据实际API返回结构调整解析逻辑\n\nconst results = [];\n\nfor (const item of items) {\n  const response = item.json;\n  \n  console.log('DouyinApi 响应:', JSON.stringify(response, null, 2));\n  \n  // 处理不同的响应格式\n  let videos = [];\n  \n  if (response.success || response.code === 200 || response.status === 'success') {\n    // 成功响应的数据提取\n    videos = response.data?.list || \n             response.data?.videos || \n             response.data?.items || \n             response.videos || \n             response.list || \n             response.items || \n             (Array.isArray(response.data) ? response.data : []) ||\n             (Array.isArray(response) ? response : []);\n  } else {\n    console.error('DouyinApi 请求失败:', response.message || response.error || '未知错误');\n    continue;\n  }\n  \n  // 确保videos是数组\n  if (!Array.isArray(videos)) {\n    videos = [videos].filter(Boolean);\n  }\n  \n  for (const video of videos.slice(0, item.json.maxVideos || 5)) {\n    if (!video) continue;\n    \n    const videoData = {\n      // 基本信息 - 兼容多种字段名\n      videoId: video.aweme_id || video.id || video.video_id || video.videoId,\n      title: video.desc || video.title || video.description || video.content || '无标题',\n      username: video.author?.nickname || video.author?.name || \n                video.user?.nickname || video.user?.name || \n                video.nickname || video.username || '未知用户',\n      userId: video.author?.uid || video.author?.id || \n              video.user?.uid || video.user?.id || \n              video.uid || video.user_id,\n      avatar: video.author?.avatar_thumb?.url_list?.[0] || \n              video.author?.avatar_url || video.user?.avatar_url || \n              video.avatar_url || '',\n      \n      // 视频链接 - 多种可能的字段名\n      shareUrl: video.share_url || video.web_url || video.share_link || '',\n      videoUrl: video.video?.play_addr?.url_list?.[0] || \n                video.video?.download_addr?.url_list?.[0] || \n                video.play_url || video.download_url || \n                video.video_url || video.url || '',\n      \n      // 统计信息\n      likeCount: video.statistics?.digg_count || video.digg_count || \n                 video.like_count || video.likes || 0,\n      commentCount: video.statistics?.comment_count || video.comment_count || \n                    video.comments || 0,\n      shareCount: video.statistics?.share_count || video.share_count || \n                  video.shares || 0,\n      playCount: video.statistics?.play_count || video.play_count || \n                 video.views || video.view_count || 0,\n      \n      // 其他信息\n      createTime: video.create_time ? \n        (typeof video.create_time === 'number' ? \n          new Date(video.create_time * 1000).toISOString() : \n          new Date(video.create_time).toISOString()) : \n        new Date().toISOString(),\n      tags: (video.text_extra?.map(tag => tag.hashtag_name) || \n             video.hashtags || video.tags || []).filter(Boolean),\n      duration: video.duration || video.video_duration || 0,\n      \n      // 保留配置信息\n      notionToken: item.json.notionToken,\n      notionDatabaseId: item.json.notionDatabaseId,\n      telegramChatId: item.json.telegramChatId,\n      searchItem: item.json.searchItem,\n      searchType: item.json.searchType\n    };\n    \n    // 只有当有视频URL时才添加到结果中\n    if (videoData.videoUrl && videoData.videoId) {\n      results.push({ json: videoData });\n    } else {\n      console.warn('视频数据不完整，跳过:', {\n        videoId: videoData.videoId,\n        videoUrl: videoData.videoUrl,\n        title: videoData.title\n      });\n    }\n  }\n}\n\nif (results.length === 0) {\n  throw new Error('未能解析到有效的视频数据，请检查DouyinApi响应格式');\n}\n\nconsole.log(`成功解析 ${results.length} 个视频`);\nreturn results;"
+      },
+      "id": "fn-parse-videos-1",
+      "name": "解析视频数据",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-600, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/pages",
+        "authentication": "headerAuth",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "Bearer ={{$json.notionToken}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParametersUi": {
+          "parameter": []
+        },
+        "jsonParameters": true,
+        "body": "={\n  \"parent\": {\n    \"database_id\": \"{{$json.notionDatabaseId}}\"\n  },\n  \"properties\": {\n    \"标题\": {\n      \"title\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.title}}\"\n          }\n        }\n      ]\n    },\n    \"用户名\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.username}}\"\n          }\n        }\n      ]\n    },\n    \"分享链接\": {\n      \"url\": \"{{$json.shareUrl}}\"\n    },\n    \"视频链接\": {\n      \"url\": \"{{$json.videoUrl}}\"\n    },\n    \"点赞数\": {\n      \"number\": {{$json.likeCount}}\n    },\n    \"评论数\": {\n      \"number\": {{$json.commentCount}}\n    },\n    \"播放数\": {\n      \"number\": {{$json.playCount}}\n    },\n    \"创建时间\": {\n      \"date\": {\n        \"start\": \"{{$json.createTime}}\"\n      }\n    },\n    \"搜索关键词\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.searchItem}} ({{$json.searchType}})\"\n          }\n        }\n      ]\n    },\n    \"标签\": {\n      \"rich_text\": [\n        {\n          \"text\": {\n            \"content\": \"{{$json.tags.join(', ')}}\"\n          }\n        }\n      ]\n    }\n  }\n}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-notion-create-1",
+      "name": "存储到 Notion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-400, 200]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$json.videoUrl}}",
+        "responseFormat": "file",
+        "options": {
+          "response": {
+            "binaryPropertyName": "video_data"
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "http-download-video-1",
+      "name": "下载视频",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-200, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 添加延时以避免Telegram API限制\nconst delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));\n\n// 为每个项目添加延时\nfor (let i = 0; i < items.length; i++) {\n  if (i > 0) {\n    await delay(1000); // 每个视频间隔1秒\n  }\n  \n  const item = items[i];\n  \n  // 准备视频标题和描述\n  const caption = `🎬 ${item.json.title}\n` +\n    `👤 用户: ${item.json.username}\n` +\n    `🆔 视频ID: ${item.json.videoId}\n` +\n    `❤️ 点赞: ${item.json.likeCount}\n` +\n    `💬 评论: ${item.json.commentCount}\n` +\n    `👀 播放: ${item.json.playCount}\n` +\n    `🔗 分享链接: ${item.json.shareUrl}\n` +\n    `🏷️ 搜索: ${item.json.searchItem} (${item.json.searchType})\n` +\n    (item.json.tags.length > 0 ? `🔖 标签: ${item.json.tags.join(', ')}` : '');\n  \n  // 更新项目数据\n  items[i].json.videoCaption = caption;\n}\n\nreturn items;"
+      },
+      "id": "fn-prepare-telegram-1",
+      "name": "准备 Telegram 数据",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [0, 200]
+    },
+    {
+      "parameters": {
+        "operation": "sendVideo",
+        "chatId": "={{$json.telegramChatId}}",
+        "binaryData": true,
+        "binaryPropertyName": "video_data",
+        "additionalFields": {
+          "caption": "={{$json.videoCaption}}"
+        }
+      },
+      "id": "telegram-send-video-1",
+      "name": "发送到 Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [200, 200],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "// 汇总执行结果\nconst summary = {\n  totalVideos: items.length,\n  searchItems: [...new Set(items.map(item => `${item.json.searchItem} (${item.json.searchType})`))],\n  successCount: items.filter(item => item.json.id || item.json.videoId).length,\n  timestamp: new Date().toISOString(),\n  searchType: items[0]?.json.searchType || 'unknown'\n};\n\nconsole.log('执行完成:', summary);\n\nreturn [{ json: summary }];"
+      },
+      "id": "fn-summary-1",
+      "name": "执行汇总",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [400, 200]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "配置参数 (在此填写)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "配置参数 (在此填写)": {
+      "main": [
+        [
+          {
+            "node": "构建API请求",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "构建API请求": {
+      "main": [
+        [
+          {
+            "node": "调用 DouyinApi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用 DouyinApi": {
+      "main": [
+        [
+          {
+            "node": "解析视频数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析视频数据": {
+      "main": [
+        [
+          {
+            "node": "存储到 Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "存储到 Notion": {
+      "main": [
+        [
+          {
+            "node": "下载视频",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "下载视频": {
+      "main": [
+        [
+          {
+            "node": "准备 Telegram 数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "准备 Telegram 数据": {
+      "main": [
+        [
+          {
+            "node": "发送到 Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "发送到 Telegram": {
+      "main": [
+        [
+          {
+            "node": "执行汇总",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "staticData": {}
+}

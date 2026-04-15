@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>聚货台 - 数据源采集</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/sources.css" />
+    <script type="module" src="/assets/sources.js" defer></script>
+  </head>
+  <body>
+    <div class="bg-layer"></div>
+    <header class="top">
+      <div class="links">
+        <a href="/">搜索页</a>
+        <a href="/admin.html">导入后台</a>
+        <a href="/ads.html">广告后台</a>
+      </div>
+      <div class="chips">
+        <span id="db-chip" class="chip">数据库状态: 检测中</span>
+        <span id="auth-chip" class="chip">认证状态: 检测中</span>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="panel hero">
+        <p class="eyebrow">Source Connectors</p>
+        <h1>自动采集自建站商品</h1>
+        <p>
+          为每个商家配置采集连接器（JSON Feed / HTML 列表页 / JSON-LD），平台会自动拉取并导入，避免手工录入。
+        </p>
+      </section>
+
+      <section class="panel auth-panel">
+        <div class="auth-row">
+          <label for="auth-token">访问令牌</label>
+          <input
+            id="auth-token"
+            type="password"
+            autocomplete="off"
+            placeholder="operator token（默认 dev-operator-token）"
+          />
+          <button id="save-auth" type="button">保存令牌</button>
+          <button id="clear-auth" type="button">清空令牌</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>创建采集连接器</h2>
+          <div class="head-actions">
+            <button id="sync-due" type="button">同步到期连接器</button>
+            <button id="sync-all" type="button">立即全量同步</button>
+          </div>
+        </div>
+        <p class="hint">
+          你可以先用示例 JSON Feed：
+          <code>http://127.0.0.1:3000/feeds/demo-shop-a.json</code>
+          或示例 JSON-LD 页面：
+          <code>http://127.0.0.1:3000/feeds/demo-product-1.html</code>
+          或示例 Sitemap：
+          <code>http://127.0.0.1:3000/feeds/demo-sitemap.xml</code>
+          或示例 HTML 列表页：
+          <code>http://127.0.0.1:3000/feeds/demo-listing.html</code>
+        </p>
+        <div class="discover-row">
+          <input
+            id="discover-url"
+            type="url"
+            placeholder="输入网站首页 URL，自动探测可用采集方式（例如 https://shop-a.com）"
+          />
+          <button id="discover-source" type="button">自动探测</button>
+          <button id="discover-create" type="button">探测并创建</button>
+        </div>
+        <div class="discover-options">
+          <label class="checkbox-label">
+            <input id="discover-skip-existing" type="checkbox" checked />
+            <span>域名重复时自动跳过</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="discover-sync-after-create" type="checkbox" />
+            <span>创建后立即同步</span>
+          </label>
+        </div>
+        <form id="create-form" class="grid">
+          <label>
+            <span>连接器名称</span>
+            <input name="name" required placeholder="例如：Shop A Feed" />
+          </label>
+          <label>
+            <span>站点域名</span>
+            <input name="website_domain" required placeholder="shop-a.com" />
+          </label>
+          <label>
+            <span>站点显示名</span>
+            <input name="website_name" placeholder="Shop A" />
+          </label>
+          <label>
+            <span>商家名称</span>
+            <input name="merchant_name" placeholder="A Mobile" />
+          </label>
+          <label class="wide">
+            <span>拉取地址（Feed / 页面 / Sitemap）</span>
+            <input name="feed_url" required placeholder="https://merchant-site.com/api/feed/products" />
+          </label>
+          <label>
+            <span>采集类型</span>
+            <select name="source_type">
+              <option value="json_feed">json_feed（标准 JSON）</option>
+              <option value="html_listing">html_listing（HTML 列表页）</option>
+              <option value="jsonld_page">jsonld_page（单页面 JSON-LD）</option>
+              <option value="sitemap_jsonld">sitemap_jsonld（Sitemap + JSON-LD）</option>
+            </select>
+          </label>
+          <label>
+            <span>状态</span>
+            <select name="status">
+              <option value="active">active</option>
+              <option value="paused">paused</option>
+            </select>
+          </label>
+          <label>
+            <span>拉取间隔(分钟)</span>
+            <input name="pull_interval_minutes" type="number" min="5" step="1" value="60" />
+          </label>
+          <label class="wide">
+            <span>鉴权请求头 JSON（可选）</span>
+            <input name="auth_headers" placeholder='{"x-api-key":"merchant-secret"}' />
+          </label>
+          <label class="wide">
+            <span>采集参数 JSON（可选，例如 {"max_items":100,"max_pages":3} / {"max_urls":30}）</span>
+            <input name="source_options" placeholder='{"max_items":100,"max_pages":3,"allow_private":false}' />
+          </label>
+          <div class="actions">
+            <button id="validate-feed" type="button">先验证地址</button>
+            <button type="submit">创建连接器</button>
+          </div>
+        </form>
+        <pre id="create-result" class="result">等待提交...</pre>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>批量初始化站点</h2>
+        </div>
+        <p class="hint">
+          支持 JSON 数组或 CSV 文本。可先批量预检，再一键创建连接器。
+        </p>
+        <div class="batch-controls">
+          <label>
+            <span>文本格式</span>
+            <select id="batch-format">
+              <option value="auto">auto（自动识别）</option>
+              <option value="json">json</option>
+              <option value="csv">csv</option>
+            </select>
+          </label>
+          <label>
+            <span>批量上限</span>
+            <input id="batch-limit" type="number" min="1" max="500" value="200" />
+          </label>
+          <label class="checkbox-label">
+            <input id="batch-validate-before-create" type="checkbox" checked />
+            <span>创建前先验证可抓取</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="batch-skip-existing" type="checkbox" checked />
+            <span>遇到重复域名自动跳过</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="batch-sync-after-create" type="checkbox" />
+            <span>创建成功后立即同步</span>
+          </label>
+        </div>
+        <label class="batch-input-wrap">
+          <span>站点清单（JSON/CSV）</span>
+          <textarea
+            id="batch-input"
+            rows="12"
+            placeholder='JSON 示例: [{"name":"Shop A","website_domain":"shop-a.com","website_name":"Shop A","merchant_name":"A Mobile","source_type":"json_feed","feed_url":"https://shop-a.com/feed.json"}]
+
+CSV 示例:
+name,website_domain,website_name,merchant_name,source_type,feed_url
+Shop A,shop-a.com,Shop A,A Mobile,json_feed,https://shop-a.com/feed.json
+Shop B,shop-b.com,Shop B,B Mobile,html_listing,https://shop-b.com/'
+          ></textarea>
+        </label>
+        <div class="actions">
+          <button id="batch-validate" type="button">批量预检</button>
+          <button id="batch-create" type="button">一键批量创建</button>
+        </div>
+        <pre id="batch-result" class="result">等待批量任务...</pre>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>按网址批量探测并创建</h2>
+        </div>
+        <p class="hint">
+          适合冷启动：粘贴多个站点首页 URL（每行一个），系统会逐个自动探测并尝试创建连接器。
+        </p>
+        <div class="batch-controls">
+          <label>
+            <span>批量上限</span>
+            <input id="discover-batch-limit" type="number" min="1" max="500" value="100" />
+          </label>
+          <label class="checkbox-label">
+            <input id="discover-batch-skip-existing" type="checkbox" checked />
+            <span>域名重复自动跳过</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="discover-batch-sync-after-create" type="checkbox" />
+            <span>创建后立即同步</span>
+          </label>
+        </div>
+        <label class="batch-input-wrap">
+          <span>站点首页 URL 列表</span>
+          <textarea
+            id="discover-batch-input"
+            rows="10"
+            placeholder="https://shop-a.com
+https://shop-b.com
+https://brand.example.com"
+          ></textarea>
+        </label>
+        <div class="discover-batch-file-row">
+          <label class="batch-file-label" for="discover-batch-file">
+            <span>或从文件导入（txt/csv）</span>
+            <input id="discover-batch-file" type="file" accept=".txt,.csv,text/plain,text/csv" />
+          </label>
+        </div>
+        <div class="actions">
+          <button id="discover-batch-create" type="button">批量探测并创建</button>
+          <button id="discover-batch-retry-failed" type="button" disabled>仅重试失败项</button>
+          <button id="discover-batch-retry-by-code" type="button" disabled>按错误码重试</button>
+          <button id="discover-batch-retry-transient" type="button" disabled>仅重试网络类错误</button>
+          <button id="discover-batch-export-failed" type="button" disabled>导出失败 CSV</button>
+        </div>
+        <div class="discover-batch-tools">
+          <label for="discover-batch-failed-code">失败码筛选</label>
+          <select id="discover-batch-failed-code">
+            <option value="__ALL__">全部失败码</option>
+          </select>
+          <span id="discover-batch-code-hint" class="code-hint">请选择失败码查看说明</span>
+        </div>
+        <pre id="discover-batch-result" class="result">等待批量探测任务...</pre>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>连接器列表</h2>
+          <button id="refresh" type="button">刷新</button>
+        </div>
+        <div id="source-list" class="list"></div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,85 @@
+<view class="container">
+  <view class="page-header fade-in">
+    <text class="page-title">3D角色实验室</text>
+    <text class="page-desc">用于接入 Live2D / WebGL 运行时，验证游戏角色链路</text>
+  </view>
+
+  <view class="card lab-card fade-in">
+    <view class="card-title">运行配置</view>
+
+    <view class="form-row">
+      <text class="form-label">启用 3D 渲染</text>
+      <switch checked="{{enable3D}}" color="#0284c7" bindchange="onEnableChange"/>
+    </view>
+
+    <view class="form-row picker-row">
+      <text class="form-label">渲染引擎</text>
+      <picker mode="selector" range="{{engineOptions}}" value="{{engineIndex}}" bindchange="onEngineChange">
+        <view class="picker-view">
+          <text>{{engineOptions[engineIndex]}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-row picker-row">
+      <text class="form-label">画质档位</text>
+      <picker mode="selector" range="{{qualityOptions}}" value="{{qualityIndex}}" bindchange="onQualityChange">
+        <view class="picker-view">
+          <text>{{qualityOptions[qualityIndex]}}</text>
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="input-group">
+      <text class="input-label">运行时地址（H5）</text>
+      <input class="form-input" value="{{runtimeUrl}}" placeholder="https://avatar-runtime.example.com" bindinput="onRuntimeUrlChange"/>
+    </view>
+
+    <view class="input-group">
+      <text class="input-label">Manifest 地址</text>
+      <input class="form-input" value="{{manifestUrl}}" placeholder="https://cdn.example.com/avatar/manifest.json" bindinput="onManifestUrlChange"/>
+    </view>
+
+    <view class="input-group">
+      <text class="input-label">模型版本</text>
+      <input class="form-input" value="{{modelVersion}}" placeholder="2026.02.06-001" bindinput="onModelVersionChange"/>
+    </view>
+
+    <view class="form-row">
+      <text class="form-label">自动同步穿搭</text>
+      <switch checked="{{autoSyncOutfit}}" color="#0284c7" bindchange="onAutoSyncChange"/>
+    </view>
+
+    <button class="primary-btn save-btn" bindtap="saveConfig">保存 3D 配置</button>
+  </view>
+
+  <view class="card check-card fade-in" style="animation-delay: 0.1s;">
+    <view class="card-title">接入检查清单</view>
+    <view wx:for="{{checklist}}" wx:key="title" class="check-item">
+      <view class="check-main">
+        <text class="check-name">{{item.title}}</text>
+        <text class="check-status {{item.ok ? 'ok' : 'pending'}}">{{item.statusText}}</text>
+      </view>
+      <text class="check-tip">{{item.tip}}</text>
+    </view>
+  </view>
+
+  <view class="card payload-card fade-in" style="animation-delay: 0.2s;">
+    <view class="card-title">下发 Payload</view>
+    <view class="payload-box">{{payloadPreview}}</view>
+    <button class="ghost-btn payload-btn" bindtap="copyPayload">复制 Payload</button>
+  </view>
+
+  <view class="preview-actions fade-in" style="animation-delay: 0.3s;">
+    <button class="primary-btn" bindtap="openPreview">打开 3D 预览</button>
+    <button wx:if="{{showPreview}}" class="ghost-btn close-btn" bindtap="closePreview">关闭预览</button>
+  </view>
+
+  <view wx:if="{{showPreview}}" class="card preview-card fade-in" style="animation-delay: 0.35s;">
+    <view class="card-title">运行时预览</view>
+    <view class="preview-url">{{viewerUrl}}</view>
+    <web-view src="{{viewerUrl}}" bindmessage="onWebViewMessage"></web-view>
+  </view>
+</view>

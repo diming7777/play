@@ -1,0 +1,430 @@
+{
+  "name": "每日热点新闻转漫画发抖音",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 工作流说明\n\n### 功能特点：\n1. 自动获取每日热点新闻\n2. 智能筛选适合漫画化的新闻\n3. 生成生动有趣的漫画分镜\n4. AI绘制富有表现力的漫画\n5. 自动发布到抖音\n\n### 漫画风格：\n- 夸张的表情和动作\n- 丰富的视觉效果\n- 网络热梗融入\n- 动态感十足的构图",
+        "height": 350,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-600, 200],
+      "typeVersion": 1,
+      "id": "workflow-intro",
+      "name": "工作流说明"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-400, 400],
+      "id": "schedule-trigger",
+      "name": "定时触发（每8小时）"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-400, 600],
+      "id": "manual-trigger",
+      "name": "手动触发"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.vvhan.com/api/hotlist?type=baiduRD",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-100, 500],
+      "id": "fetch-baidu-news",
+      "name": "获取百度热搜"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.vvhan.com/api/hotlist?type=wbHot",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-100, 700],
+      "id": "fetch-weibo-news",
+      "name": "获取微博热搜"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [100, 600],
+      "id": "merge-news",
+      "name": "合并新闻源"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 合并和处理所有新闻数据\nconst allNews = [];\n\n// 处理输入的新闻数据\nfor (const item of $input.all()) {\n  if (item.json.data && Array.isArray(item.json.data)) {\n    item.json.data.forEach(news => {\n      allNews.push({\n        title: news.title || news.word,\n        hot: parseInt(news.hot || news.hotnum || 0),\n        url: news.url || news.link,\n        source: item.json.source || 'unknown'\n      });\n    });\n  }\n}\n\n// 按热度排序\nallNews.sort((a, b) => b.hot - a.hot);\n\n// 筛选适合漫画化的新闻（前10条）\nconst comicNews = allNews.slice(0, 10).filter(news => {\n  // 过滤掉过于严肃或敏感的新闻\n  const sensitiveWords = ['死亡', '事故', '灾害', '疫情', '战争'];\n  return !sensitiveWords.some(word => news.title.includes(word));\n});\n\n// 选择最适合的3条新闻\nconst selectedNews = comicNews.slice(0, 3);\n\nreturn selectedNews.map(news => ({\n  json: {\n    title: news.title,\n    hot: news.hot,\n    url: news.url,\n    // 生成漫画化的故事概要\n    comicStory: `热点话题：${news.title}`,\n    timestamp: new Date().toISOString()\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [300, 600],
+      "id": "filter-news",
+      "name": "筛选适合漫画化的新闻"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.lightai.io/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o\",\n  \"stream\": false,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"你是一个专业的漫画编剧，擅长将新闻热点改编成生动有趣的漫画故事。你的任务是：\\n\\n1. 将新闻改编成轻松幽默的4格漫画故事\\n2. 故事要有戏剧冲突和转折\\n3. 人物对话要生动活泼，融入网络流行语\\n4. 表情和动作要夸张有趣\\n5. 每一格都要有视觉冲击力\\n\\n输出格式要求：\\n- 输出一个包含故事梗概和角色设定的JSON\\n- story: 完整的故事描述（100字以内）\\n- characters: 主要角色设定（2-3个角色）\\n- style: 漫画风格说明\\n- emotions: 情绪基调（搞笑/温馨/励志等）\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"请将以下新闻改编成生动有趣的漫画故事：\\n\\n{{$json.title}}\\n\\n要求：\\n1. 故事要有趣味性和传播性\\n2. 适合年轻人群体\\n3. 正能量，避免负面情绪\\n4. 可以适当夸张和戏剧化\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 600],
+      "id": "create-comic-story",
+      "name": "创作漫画故事",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Vj4AFZ1dkjRZlHl3",
+          "name": "LightAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 解析AI返回的故事内容\nconst content = $json.choices[0].message.content;\nlet storyData;\n\ntry {\n  // 尝试解析JSON\n  if (content.includes('{')) {\n    const jsonStr = content.substring(content.indexOf('{'), content.lastIndexOf('}') + 1);\n    storyData = JSON.parse(jsonStr);\n  } else {\n    // 如果不是JSON格式，创建默认结构\n    storyData = {\n      story: content,\n      characters: \"年轻男女主角\",\n      style: \"现代都市风格\",\n      emotions: \"轻松幽默\"\n    };\n  }\n} catch (e) {\n  storyData = {\n    story: content,\n    characters: \"年轻男女主角\",\n    style: \"现代都市风格\",\n    emotions: \"轻松幽默\"\n  };\n}\n\n// 生成生动的漫画要求\nconst comicRequirements = `\n漫画风格要求：\n- 人物表情夸张生动，眼睛要大而有神\n- 使用丰富的表情符号和特效线条\n- 动作要有动感，可以适当变形\n- 背景简洁但要有氛围感\n- 对话框要有个性，可以用不同形状\n- 加入速度线、汗滴、星星等漫画特效\n- 色彩鲜艳活泼，对比强烈\n- 构图要有张力，避免呆板\n`;\n\nreturn {\n  json: {\n    ...storyData,\n    newsTitle: $('filter-news').item.json.title,\n    comicRequirements,\n    timestamp: new Date().toISOString()\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 600],
+      "id": "process-story",
+      "name": "处理故事数据"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.lightai.io/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o\",\n  \"stream\": false,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"你是分镜脚本生成专家。生成4格漫画分镜，要求：\\n\\n1. 每格都要充满动感和表现力\\n2. 人物表情夸张，动作有张力\\n3. 对话生动活泼，贴近年轻人\\n4. 加入流行梗和网络用语\\n5. 视觉效果要有冲击力\\n\\n严格输出JSON数组，包含4个分镜对象，每个对象包含：\\n- scene: 场景描述\\n- characters: 角色数组（包含表情、动作、对话）\\n- effects: 视觉特效（速度线、表情符号等）\\n- composition: 构图说明（镜头角度、焦点等）\\n- mood: 情绪氛围\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"基于以下故事创建生动的4格漫画分镜：\\n\\n故事：{{$json.story}}\\n角色：{{$json.characters}}\\n风格：{{$json.style}}\\n情绪：{{$json.emotions}}\\n\\n{{$json.comicRequirements}}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 600],
+      "id": "generate-storyboard",
+      "name": "生成漫画分镜",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Vj4AFZ1dkjRZlHl3",
+          "name": "LightAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 解析分镜数据\nlet storyboards;\nconst content = $json.choices[0].message.content;\n\ntry {\n  // 清理可能的markdown标记\n  const cleaned = content.replace(/```json\\s*/gi, '').replace(/```/g, '').trim();\n  storyboards = JSON.parse(cleaned);\n} catch (e) {\n  // 如果解析失败，创建默认分镜\n  storyboards = [\n    {\n      scene: \"开场：主角登场\",\n      characters: [{expression: \"惊讶\", action: \"跳起\", dialogue: \"哇！发生了什么？\"}],\n      effects: \"速度线、惊叹号\",\n      composition: \"特写镜头\",\n      mood: \"震惊\"\n    },\n    {\n      scene: \"发展：事件展开\",\n      characters: [{expression: \"思考\", action: \"摸下巴\", dialogue: \"让我想想...\"}],\n      effects: \"思考泡泡\",\n      composition: \"中景\",\n      mood: \"疑惑\"\n    },\n    {\n      scene: \"高潮：冲突爆发\",\n      characters: [{expression: \"激动\", action: \"挥拳\", dialogue: \"我明白了！\"}],\n      effects: \"闪电效果\",\n      composition: \"动态角度\",\n      mood: \"兴奋\"\n    },\n    {\n      scene: \"结尾：幽默反转\",\n      characters: [{expression: \"尴尬\", action: \"挠头\", dialogue: \"原来是这样啊...\"}],\n      effects: \"汗滴\",\n      composition: \"全景\",\n      mood: \"轻松\"\n    }\n  ];\n}\n\n// 确保是数组且有4个分镜\nif (!Array.isArray(storyboards)) {\n  storyboards = [storyboards];\n}\nwhile (storyboards.length < 4) {\n  storyboards.push(storyboards[storyboards.length - 1]);\n}\nstoryboards = storyboards.slice(0, 4);\n\nreturn storyboards.map((board, index) => ({\n  json: {\n    ...board,\n    frameNumber: index + 1,\n    storyContext: $('process-story').item.json,\n    timestamp: new Date().toISOString()\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 600],
+      "id": "process-storyboard",
+      "name": "处理分镜数据"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1300, 600],
+      "id": "loop-frames",
+      "name": "循环处理每格"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 构建生动的图片生成提示词\nconst frame = $json;\nconst storyContext = frame.storyContext;\n\n// 获取参考图片（如果是第一帧则使用预设，否则使用上一帧）\nlet referenceImage;\nif ($runIndex === 0) {\n  // 第一帧使用预设的参考图\n  referenceImage = \"https://i.ibb.co/3ySWsbNM/image.png\";\n} else {\n  // 获取上一帧生成的图片\n  const prevItems = $items(\"generate-comic-image\", 0, $runIndex - 1);\n  referenceImage = prevItems?.[0]?.json?.data?.[0]?.url || \"https://i.ibb.co/3ySWsbNM/image.png\";\n}\n\n// 构建详细的提示词\nconst detailedPrompt = `\n【第${frame.frameNumber}格漫画】\n\n场景：${frame.scene}\n构图：${frame.composition}\n情绪氛围：${frame.mood}\n\n角色表现：\n${frame.characters.map(char => \n  `- 表情：${char.expression}（要夸张生动）\n  - 动作：${char.action}（要有动感）\n  - 对话：「${char.dialogue}」（用醒目的对话框）`\n).join('\\n')}\n\n视觉特效：${frame.effects}\n\n特别要求：\n1. 人物表情要极度夸张，眼睛大而有神\n2. 动作要有强烈的动感，可以适当变形\n3. 背景要简洁但有氛围感\n4. 使用鲜艳的色彩，强烈的明暗对比\n5. 加入漫画特有的速度线、汗滴、星星等效果\n6. 对话框要醒目，可以用爆炸形、云朵形等\n7. 整体风格：日式漫画风格，活泼生动\n\n${storyContext.comicRequirements}\n`;\n\nreturn [{\n  json: {\n    model: \"doubao-seedream-4-0-250828\",\n    prompt: detailedPrompt,\n    image: referenceImage,\n    size: \"1728x2304\",\n    style: \"anime\",\n    quality: \"high\",\n    sequential_image_generation: \"disabled\",\n    stream: false,\n    response_format: \"url\",\n    watermark: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1500, 600],
+      "id": "prepare-image-prompt",
+      "name": "准备图片提示词"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://yunwu.ai/v1/images/generations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{$json}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1700, 600],
+      "id": "generate-comic-image",
+      "name": "生成漫画图片",
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HYZwz5AWf3qa5baL",
+          "name": "YunWuAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.imgbb.com/1/upload",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "YOUR_IMGBB_API_KEY"
+            },
+            {
+              "name": "image",
+              "value": "={{$json.data[0].url}}"
+            },
+            {
+              "name": "name",
+              "value": "=comic_frame_{{$json.frameNumber}}_{{Date.now()}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1900, 600],
+      "id": "upload-to-imgbb",
+      "name": "上传到图床"
+    },
+    {
+      "parameters": {
+        "resource": "bitable",
+        "operation": "bitable:table:record:add",
+        "app_token": "YOUR_FEISHU_APP_TOKEN",
+        "table_id": "YOUR_TABLE_ID",
+        "body": "={\n  \"fields\": {\n    \"新闻标题\": \"{{$('filter-news').item.json.title}}\",\n    \"漫画故事\": \"{{$('process-story').item.json.story}}\",\n    \"分镜编号\": \"第{{$json.frameNumber}}格\",\n    \"场景描述\": \"{{$json.scene}}\",\n    \"图片地址\": \"{{$json.data.url}}\",\n    \"创建时间\": \"{{$json.timestamp}}\",\n    \"发布状态\": \"待发布\"\n  }\n}"
+      },
+      "type": "n8n-nodes-feishu-lite.feishuNode",
+      "typeVersion": 1,
+      "position": [2100, 600],
+      "id": "save-to-feishu",
+      "name": "保存到飞书表格",
+      "credentials": {
+        "feishuCredentialsApi": {
+          "id": "P4VucReOaDzacdt1",
+          "name": "AI漫画"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{$json.frameNumber}}",
+              "rightValue": 4,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2300, 600],
+      "id": "check-last-frame",
+      "name": "检查是否最后一格"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 收集所有4格图片\nconst allFrames = $items(\"save-to-feishu\");\n\n// 提取图片URL\nconst imageUrls = allFrames.map(item => item.json.fields['图片地址']);\n\n// 准备视频制作参数\nreturn [{\n  json: {\n    images: imageUrls,\n    newsTitle: $('filter-news').item.json.title,\n    story: $('process-story').item.json.story,\n    duration: 15, // 15秒视频\n    transition: \"fade\", // 转场效果\n    music: \"dynamic\", // 动感背景音乐\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2500, 500],
+      "id": "prepare-video",
+      "name": "准备视频制作"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.example.com/create-video",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"images\": \"{{$json.images}}\",\n  \"duration\": {{$json.duration}},\n  \"transition\": \"{{$json.transition}}\",\n  \"music\": \"{{$json.music}}\",\n  \"title\": \"{{$json.newsTitle}}\",\n  \"subtitle\": \"{{$json.story}}\",\n  \"format\": \"mp4\",\n  \"resolution\": \"1080x1920\",\n  \"fps\": 30\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2700, 500],
+      "id": "create-video",
+      "name": "制作视频"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.douyin.com/video/upload/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"video_url\": \"{{$json.video_url}}\",\n  \"title\": \"【今日热点漫画】{{$('filter-news').item.json.title}}\",\n  \"description\": \"用漫画的方式看热点新闻！\\n\\n{{$('process-story').item.json.story}}\\n\\n#热点新闻 #漫画 #搞笑漫画 #今日热点 #创意漫画\",\n  \"cover_image\": \"{{$json.images[0]}}\",\n  \"tags\": [\"热点新闻\", \"漫画\", \"搞笑\", \"创意\"],\n  \"publish_time\": \"{{$json.timestamp}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2900, 500],
+      "id": "publish-to-douyin",
+      "name": "发布到抖音",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YOUR_DOUYIN_CREDENTIALS",
+          "name": "抖音API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 配置说明\n\n### 需要配置的API：\n1. **LightAPI** - GPT-4对话\n2. **YunWuAPI** - 图片生成\n3. **ImgBB** - 图床服务\n4. **飞书** - 数据存储\n5. **抖音开放平台** - 视频发布\n\n### 抖音发布配置：\n1. 注册抖音开放平台\n2. 创建应用获取API凭证\n3. 配置视频上传权限\n4. 设置自动发布规则",
+        "height": 400,
+        "width": 350
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [3100, 300],
+      "typeVersion": 1,
+      "id": "config-note",
+      "name": "配置说明"
+    }
+  ],
+  "connections": {
+    "定时触发（每8小时）": {
+      "main": [[
+        {"node": "获取百度热搜", "type": "main", "index": 0},
+        {"node": "获取微博热搜", "type": "main", "index": 0}
+      ]]
+    },
+    "手动触发": {
+      "main": [[
+        {"node": "获取百度热搜", "type": "main", "index": 0},
+        {"node": "获取微博热搜", "type": "main", "index": 0}
+      ]]
+    },
+    "获取百度热搜": {
+      "main": [[{"node": "合并新闻源", "type": "main", "index": 0}]]
+    },
+    "获取微博热搜": {
+      "main": [[{"node": "合并新闻源", "type": "main", "index": 1}]]
+    },
+    "合并新闻源": {
+      "main": [[{"node": "筛选适合漫画化的新闻", "type": "main", "index": 0}]]
+    },
+    "筛选适合漫画化的新闻": {
+      "main": [[{"node": "创作漫画故事", "type": "main", "index": 0}]]
+    },
+    "创作漫画故事": {
+      "main": [[{"node": "处理故事数据", "type": "main", "index": 0}]]
+    },
+    "处理故事数据": {
+      "main": [[{"node": "生成漫画分镜", "type": "main", "index": 0}]]
+    },
+    "生成漫画分镜": {
+      "main": [[{"node": "处理分镜数据", "type": "main", "index": 0}]]
+    },
+    "处理分镜数据": {
+      "main": [[{"node": "循环处理每格", "type": "main", "index": 0}]]
+    },
+    "循环处理每格": {
+      "main": [
+        [],
+        [{"node": "准备图片提示词", "type": "main", "index": 0}]
+      ]
+    },
+    "准备图片提示词": {
+      "main": [[{"node": "生成漫画图片", "type": "main", "index": 0}]]
+    },
+    "生成漫画图片": {
+      "main": [[{"node": "上传到图床", "type": "main", "index": 0}]]
+    },
+    "上传到图床": {
+      "main": [[{"node": "保存到飞书表格", "type": "main", "index": 0}]]
+    },
+    "保存到飞书表格": {
+      "main": [[{"node": "检查是否最后一格", "type": "main", "index": 0}]]
+    },
+    "检查是否最后一格": {
+      "main": [
+        [{"node": "准备视频制作", "type": "main", "index": 0}],
+        [{"node": "循环处理每格", "type": "main", "index": 0}]
+      ]
+    },
+    "准备视频制作": {
+      "main": [[{"node": "制作视频", "type": "main", "index": 0}]]
+    },
+    "制作视频": {
+      "main": [[{"node": "发布到抖音", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "daily-news-comic-douyin"
+  },
+  "id": "daily-news-comic",
+  "tags": ["automation", "comic", "douyin", "news"]
+}

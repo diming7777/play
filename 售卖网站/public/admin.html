@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>商家后台 | 星潮商城</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="admin-page">
+    <div class="bg-orb orb-a" aria-hidden="true"></div>
+    <div class="bg-orb orb-b" aria-hidden="true"></div>
+
+    <header class="container topbar">
+      <a class="brand" href="/">星潮商城</a>
+      <nav class="topnav">
+        <a href="/">返回商城</a>
+      </nav>
+      <button id="refreshDataBtn" class="cart-chip" type="button">刷新数据</button>
+    </header>
+
+    <main class="container admin-main">
+      <section class="admin-auth panel">
+        <h1>商家后台</h1>
+        <p>请输入管理员密钥后即可管理商品和订单。</p>
+        <form id="authForm" class="auth-form">
+          <input id="adminKey" type="password" placeholder="管理员密钥（默认 demo-admin-123）" required />
+          <button class="btn-primary" type="submit">验证并进入</button>
+        </form>
+      </section>
+
+      <section id="adminWorkspace" class="admin-workspace" hidden>
+        <div class="panel">
+          <h2>新增商品</h2>
+          <form id="productForm" class="admin-form">
+            <input id="productTitle" type="text" placeholder="商品标题" required />
+            <input id="productCategory" type="text" placeholder="分类（例如：数码）" required />
+            <div class="inline-grid">
+              <input id="productPrice" type="number" step="0.01" min="0.01" placeholder="价格" required />
+              <input id="productStock" type="number" min="0" step="1" placeholder="库存" required />
+            </div>
+            <input id="productImage" type="url" placeholder="商品图片 URL（可选）" />
+            <textarea id="productDescription" rows="3" placeholder="商品描述"></textarea>
+            <label class="check-line">
+              <input id="productFeatured" type="checkbox" />
+              设为首页推荐
+            </label>
+            <button class="btn-primary" type="submit">上架商品</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="section-head">
+            <h2>商品管理</h2>
+            <span id="productCountBadge" class="badge">0 件</span>
+          </div>
+          <div id="adminProducts" class="admin-products"></div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head">
+            <h2>订单管理</h2>
+            <span id="orderCountBadge" class="badge">0 单</span>
+          </div>
+          <div id="adminOrders" class="admin-orders"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="/admin.js"></script>
+  </body>
+</html>

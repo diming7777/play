@@ -1,0 +1,13 @@
+{
+  "name": "private-domain-aggregator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "scripts": {
+    "api:start": "node apps/api/src/server.js",
+    "api:dev": "node --watch apps/api/src/server.js"
+  }
+}

@@ -1,0 +1,62 @@
+<view class="container">
+  <!-- 页面标题 -->
+  <view class="page-header fade-in">
+    <view class="header-left">
+      <text class="page-title">我的衣橱</text>
+      <view class="stats-badge">{{wardrobeStats}}</view>
+    </view>
+    <button class="tryon-entry" bindtap="goToTryOn3D">
+      <text>去3D试穿</text>
+    </button>
+  </view>
+
+  <view class="wardrobe-layout">
+    <!-- 左侧分类侧栏 -->
+    <scroll-view scroll-y class="sidebar fade-in" style="animation-delay: 0.1s;">
+      <view class="sidebar-header">
+        <text class="sidebar-title">分类</text>
+      </view>
+      <block wx:for="{{categories}}" wx:key="index">
+        <view class="sidebar-item {{activeCatIndex===index?'active':''}}" bindtap="selectCat" data-index="{{index}}">
+          <text class="category-name">{{item}}</text>
+          <view wx:if="{{itemsByCat[item] && itemsByCat[item].length > 0}}" class="item-count">{{itemsByCat[item].length}}</view>
+        </view>
+      </block>
+    </scroll-view>
+
+    <!-- 右侧内容区 -->
+    <view class="content fade-in" style="animation-delay: 0.2s;">
+      <view class="content-header">
+        <view class="category-title">
+          <text class="title-text">{{categories[activeCatIndex]}}</text>
+          <view wx:if="{{currentItems.length > 0}}" class="count-badge">{{currentItems.length}}</view>
+        </view>
+        <button class="add-btn" bindtap="chooseImages">
+          <text class="add-text">+ 添加</text>
+        </button>
+      </view>
+      
+      <view class="content-subtitle">
+        <text>长按照片可删除，每个分类最多60张，拍照后会自动同步到3D试衣纹理</text>
+      </view>
+      
+      <view class="grid">
+        <block wx:for="{{currentItems}}" wx:key="index">
+          <view class="grid-item" bindlongpress="deleteItem" data-index="{{index}}">
+            <image src="{{item}}" mode="aspectFill" class="item-image" />
+            <view class="item-overlay">
+              <text class="delete-hint">🗑️ 长按删除</text>
+            </view>
+          </view>
+        </block>
+        
+        <!-- 空状态提示 -->
+        <view wx:if="{{currentItems.length === 0}}" class="empty-state">
+          <text class="empty-text">还没有{{categories[activeCatIndex]}}</text>
+          <text class="empty-hint">点击右上角添加按钮上传照片</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+</view>

@@ -1,0 +1,29 @@
+{
+  "website": {
+    "name": "Shop A",
+    "domain": "shop-a.com"
+  },
+  "merchant": {
+    "name": "A Mobile",
+    "contact": "owner@shop-a.com"
+  },
+  "products": [
+    {
+      "source_product_id": "iphone15-128-black",
+      "title": "Apple iPhone 15 128GB Black",
+      "description": "Official stock",
+      "image_urls": ["https://shop-a.com/img/iphone15.jpg"],
+      "brand": "Apple",
+      "model": "iPhone 15",
+      "category": "phone",
+      "canonical_title": "Apple iPhone 15 128GB",
+      "list_price": 5399,
+      "sale_price": 4999,
+      "currency": "CNY",
+      "stock": 14,
+      "product_url": "https://shop-a.com/item/iphone15-128",
+      "sku_code": "ip15-128-black",
+      "match_score": 0.98
+    }
+  ]
+}

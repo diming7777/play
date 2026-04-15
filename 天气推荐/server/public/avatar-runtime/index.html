@@ -1,0 +1,1811 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>今日3D试衣</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/avatar-runtime/lib/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #f3f7ff;
+      --panel: #ffffff;
+      --line: #cfe1ff;
+      --text: #0f172a;
+      --sub: #64748b;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --brand: #6366f1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(180deg, #f4f7ff 0%, #eef4ff 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 12px;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 12px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.08);
+    }
+    .head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(180deg, #f7fbff 0%, #f2f7ff 100%);
+    }
+    .title { font-size: 16px; font-weight: 700; }
+    .meta { color: var(--sub); font-size: 12px; }
+    .body { padding: 12px 14px; }
+
+    .stage {
+      min-height: 420px;
+      position: relative;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #f6fbff 0%, #e7f1ff 100%);
+      border: 1px solid #beddff;
+      overflow: hidden;
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 52px;
+      width: 230px;
+      height: 330px;
+      transform: translateX(-50%);
+      border-radius: 140px;
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.18) 0%, rgba(14, 165, 233, 0.06) 56%, rgba(14, 165, 233, 0) 78%);
+    }
+    .avatar {
+      position: absolute;
+      left: 50%;
+      top: 38px;
+      width: 180px;
+      height: 340px;
+      transform: translateX(-50%);
+      z-index: 1;
+    }
+    .webgl-stage {
+      position: absolute;
+      inset: 0;
+      display: none;
+      z-index: 2;
+    }
+    .webgl-stage canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .stage-hint {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: #1e3a8a;
+      background: rgba(239, 246, 255, 0.9);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      display: none;
+      z-index: 3;
+    }
+    .model-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: #1e3a8a;
+      background: rgba(239, 246, 255, 0.9);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      z-index: 3;
+    }
+    .node {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: inset 0 8px 12px rgba(255,255,255,0.08), 0 8px 18px rgba(2,8,23,0.32);
+    }
+    .head-node {
+      top: 0;
+      width: 70px;
+      height: 82px;
+      border-radius: 34px 34px 28px 28px;
+      background: linear-gradient(180deg, #f8d7bf 0%, #e8b691 100%);
+    }
+    .torso-node {
+      top: 88px;
+      width: 128px;
+      height: 120px;
+      border-radius: 40px 40px 24px 24px;
+      background: linear-gradient(180deg, #d5deee 0%, #93a8c9 100%);
+    }
+    .leg-node {
+      top: 214px;
+      width: 52px;
+      height: 96px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #c5d2e7 0%, #8da1c0 100%);
+    }
+    .leg-left { left: 64px; transform: none; }
+    .leg-right { left: auto; right: 64px; transform: none; }
+    .shoe-node {
+      top: 313px;
+      width: 56px;
+      height: 20px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #32435f 0%, #1b283f 100%);
+    }
+    .shoe-left { left: 62px; transform: none; }
+    .shoe-right { left: auto; right: 62px; transform: none; }
+
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .weather-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      margin-bottom: 10px;
+    }
+    .weather-chip {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: #f8fbff;
+      font-size: 12px;
+      color: #1e293b;
+      line-height: 1.4;
+    }
+    .scene-note {
+      margin-top: 8px;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #1e3a8a;
+      border: 1px dashed #93c5fd;
+      background: #f0f7ff;
+    }
+    .bridge-btns {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .bridge-btn {
+      border: 1px solid #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .slot {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: #f8fbff;
+    }
+    .slot b { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+    .slot span { font-size: 13px; }
+
+    .row { margin-bottom: 10px; }
+    .row:last-child { margin-bottom: 0; }
+    .label { color: var(--sub); font-size: 12px; margin-bottom: 4px; }
+    .value { font-size: 13px; word-break: break-all; }
+
+    pre {
+      margin: 0;
+      font-size: 11px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      max-height: 220px;
+      overflow: auto;
+      color: #c7d9fb;
+      background: #0b1f43;
+      border: 1px solid #17407f;
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .btns {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    button {
+      border: 1px solid #2563eb;
+      background: linear-gradient(135deg, #6366f1 0%, #0ea5e9 100%);
+      color: #fff;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bridge-btn {
+      border: 1px solid #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .manifest.ok { color: #22c55e; }
+    .manifest.warn { color: #f59e0b; }
+    .debug-panel { display: none; }
+    body.debug-mode .debug-panel { display: block; }
+
+    @media (max-width: 860px) {
+      .wrap { grid-template-columns: 1fr; }
+      .stage { min-height: 390px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <div class="head">
+        <div class="title">人物试衣</div>
+        <div class="meta" id="metaText">3D 载入中</div>
+      </div>
+      <div class="body">
+        <div class="stage">
+          <div class="avatar" id="avatarNode">
+            <div class="node head-node" id="headNode"></div>
+            <div class="node torso-node" id="torsoNode"></div>
+            <div class="node leg-node leg-left" id="legLeft"></div>
+            <div class="node leg-node leg-right" id="legRight"></div>
+            <div class="node shoe-node shoe-left" id="shoeLeft"></div>
+            <div class="node shoe-node shoe-right" id="shoeRight"></div>
+          </div>
+          <div class="webgl-stage" id="webglStage"></div>
+          <div class="stage-hint" id="stageHint">3D 运行中</div>
+          <div class="model-hint" id="modelHint">模型状态：-</div>
+        </div>
+
+        <div class="weather-strip">
+          <div class="weather-chip" id="weatherMain">天气：-</div>
+          <div class="weather-chip" id="weatherFeels">体感：-</div>
+          <div class="weather-chip" id="weatherHumidity">湿度：-</div>
+          <div class="weather-chip" id="weatherWind">风力：-</div>
+        </div>
+        <div class="scene-note" id="outfitSummary">根据天气与衣橱自动生成搭配</div>
+        <div class="bridge-btns">
+          <button class="bridge-btn" id="btnToWeather">返回天气</button>
+          <button class="bridge-btn" id="btnToWardrobe">去衣橱</button>
+        </div>
+        <div class="slot-grid" id="slotGrid"></div>
+        <div class="btns">
+          <button id="btnIdle">待机</button>
+          <button id="btnWave">挥手</button>
+          <button id="btnWalk">行走</button>
+          <button id="btnTurn">转身</button>
+          <button id="btnReset">重置视角</button>
+          <button id="btnOutfit">同步穿搭</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card debug-panel">
+      <div class="head">
+        <div class="title">运行时调试信息</div>
+        <div class="meta" id="manifestStatus">manifest: -</div>
+      </div>
+      <div class="body">
+        <div class="row">
+          <div class="label">运行时 URL 参数</div>
+          <div class="value" id="runtimeInfo">-</div>
+        </div>
+        <div class="row">
+          <div class="label">模型状态</div>
+          <div class="value manifest warn" id="modelStatus">未加载</div>
+        </div>
+        <div class="row">
+          <div class="label">Manifest 请求结果</div>
+          <div class="value manifest warn" id="manifestText">未请求</div>
+        </div>
+        <div class="row">
+          <div class="label">Payload</div>
+          <pre id="payloadText">{}</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://res.wx.qq.com/open/js/jweixin-1.6.0.js"></script>
+  <script>
+    function getQuery() {
+      var q = new URLSearchParams(window.location.search || '');
+      function read(name) {
+        var raw = q.get(name);
+        if (!raw) return '';
+        try { return decodeURIComponent(raw); } catch { return raw; }
+      }
+      return {
+        engine: read('engine') || 'live2d',
+        quality: read('quality') || 'auto',
+        manifest: read('manifest') || '',
+        version: read('version') || 'local-dev',
+        sync: read('sync') || '1',
+        debug: read('debug') || '',
+        materialMode: read('mat') || '',
+        payloadRaw: read('payload') || '{}'
+      };
+    }
+
+    function postToMiniProgram(type, payload) {
+      var data = Object.assign({ type: type, ts: Date.now() }, payload || {});
+      if (window.wx && wx.miniProgram && wx.miniProgram.postMessage) {
+        wx.miniProgram.postMessage({ data: data });
+      }
+      console.log('[runtime->mini]', data);
+    }
+
+    function switchMiniTab(url) {
+      postToMiniProgram('runtime_action', { action: 'goto_tab', url: url });
+      try {
+        if (window.wx && wx.miniProgram) {
+          if (wx.miniProgram.switchTab) {
+            wx.miniProgram.switchTab({
+              url: url,
+              fail: function () {
+                try {
+                  if (wx.miniProgram.navigateTo) {
+                    wx.miniProgram.navigateTo({ url: url });
+                  }
+                } catch {}
+              }
+            });
+            return true;
+          }
+          if (wx.miniProgram.navigateTo) {
+            wx.miniProgram.navigateTo({ url: url });
+            return true;
+          }
+        }
+      } catch {}
+      return false;
+    }
+
+    function parsePayload(raw) {
+      try {
+        return JSON.parse(raw || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function parseVec3(value, fallback) {
+      if (!value) return fallback;
+      if (typeof value === 'string') {
+        var parts = value.split(/[,\s]+/).filter(Boolean).map(Number);
+        if (parts.length >= 3 && parts.every(function (n) { return Number.isFinite(n); })) {
+          return { x: parts[0], y: parts[1], z: parts[2] };
+        }
+      }
+      if (typeof value === 'object') {
+        var x = Number(value.x);
+        var y = Number(value.y);
+        var z = Number(value.z);
+        if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)) {
+          return { x: x, y: y, z: z };
+        }
+      }
+      return fallback;
+    }
+
+    function normalizeMaterialMode(raw, modelType) {
+      var v = String(raw || '').toLowerCase().trim();
+      if (v === 'normal') return 'normal';
+      if (v === 'standard' || v === 'compat' || v === 'pbr') return 'standard';
+      if (v === 'original' || v === 'off' || v === 'none') return 'original';
+      if (String(modelType || '').toLowerCase() === 'vrm') return 'standard';
+      return 'original';
+    }
+
+    function normalizeModelConfig(model) {
+      var url = model && model.url ? String(model.url) : '';
+      var type = model && (model.type || model.format) ? String(model.type || model.format) : 'gltf';
+      var scale = Number(model && model.scale);
+      if (!Number.isFinite(scale) || scale <= 0) scale = 1;
+      var hasRotationInput = !!(model && model.rotation);
+      var offset = parseVec3(model && model.offset, { x: 0, y: 0, z: 0 });
+      var rotation = parseVec3(model && model.rotation, { x: 0, y: 0, z: 0 });
+      var autoFit = !(model && model.autoFit === false);
+      var materialMode = normalizeMaterialMode(model && model.materialMode, type);
+      if (String(type || '').toLowerCase() === 'vrm' && !hasRotationInput && rotation.x === 0 && rotation.y === 0 && rotation.z === 0) {
+        // Most VRM assets face the opposite direction in this runtime camera setup.
+        rotation.y = Math.PI;
+      }
+      return {
+        url: url,
+        type: type.toLowerCase(),
+        materialMode: materialMode,
+        scale: scale,
+        offset: offset,
+        rotation: rotation,
+        autoFit: autoFit
+      };
+    }
+
+    function setText(id, text) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+    }
+
+    function setModelStatus(text, ok) {
+      var el = document.getElementById('modelStatus');
+      if (!el) return;
+      var message = text || '未加载';
+      el.textContent = message;
+      var hint = document.getElementById('modelHint');
+      if (hint) {
+        var shortText = message;
+        if (shortText.indexOf('·') >= 0) shortText = shortText.split('·')[0].trim();
+        hint.textContent = '模型状态：' + shortText;
+      }
+      if (ok) {
+        el.classList.remove('warn');
+        el.classList.add('ok');
+      } else {
+        el.classList.remove('ok');
+        el.classList.add('warn');
+      }
+    }
+
+    var __loadedScripts = {};
+    function loadScriptOnce(src) {
+      if (__loadedScripts[src]) return __loadedScripts[src];
+      __loadedScripts[src] = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = function () { resolve(); };
+        s.onerror = function () { reject(new Error('load_failed: ' + src)); };
+        document.head.appendChild(s);
+      });
+      return __loadedScripts[src];
+    }
+
+    function loadScriptAny(sources) {
+      var list = (sources || []).filter(Boolean);
+      if (!list.length) return Promise.reject(new Error('no_script_sources'));
+      var lastErr = null;
+      return list.reduce(function (prev, src) {
+        return prev.catch(function () {
+          return loadScriptOnce(src).catch(function (err) {
+            lastErr = err;
+            return Promise.reject(err);
+          });
+        });
+      }, Promise.reject()).catch(function () {
+        return Promise.reject(lastErr || new Error('script_load_failed'));
+      });
+    }
+
+    function toAbsolute(url) {
+      try { return new URL(url, window.location.href).toString(); } catch { return url; }
+    }
+
+    function getLocalLibUrl(name) {
+      return toAbsolute('/avatar-runtime/lib/' + name);
+    }
+
+    function dynamicImport(url) {
+      return import(url);
+    }
+
+    function loadModuleScript(code) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var blob = new Blob([code], { type: 'text/javascript' });
+          var url = URL.createObjectURL(blob);
+          var s = document.createElement('script');
+          s.type = 'module';
+          s.src = url;
+          s.onload = function () {
+            try { URL.revokeObjectURL(url); } catch {}
+            resolve();
+          };
+          s.onerror = function () {
+            try { URL.revokeObjectURL(url); } catch {}
+            reject(new Error('module_script_failed'));
+          };
+          document.head.appendChild(s);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function ensureThree() {
+      if (window.THREE) return;
+      await loadScriptAny([
+        getLocalLibUrl('three.min.js'),
+        'https://unpkg.com/three@0.160.0/build/three.min.js'
+      ]);
+      if (window.THREE) return;
+      try {
+        var mod = await dynamicImport(getLocalLibUrl('three.module.js'));
+        window.THREE = mod;
+      } catch (err) {
+        throw new Error('three_not_loaded');
+      }
+    }
+
+    function getVrmPlugin() {
+      if (window.THREE && THREE.VRMLoaderPlugin) return THREE.VRMLoaderPlugin;
+      if (window.THREE_VRM && window.THREE_VRM.VRMLoaderPlugin) return window.THREE_VRM.VRMLoaderPlugin;
+      return null;
+    }
+
+    function getVrmUtils() {
+      if (window.THREE && THREE.VRMUtils) return THREE.VRMUtils;
+      if (window.THREE_VRM && window.THREE_VRM.VRMUtils) return window.THREE_VRM.VRMUtils;
+      return null;
+    }
+
+    async function ensureVrmSupport() {
+      if (getVrmPlugin()) return;
+      try {
+        var vrmModule = await dynamicImport(getLocalLibUrl('three-vrm.module.js'));
+        window.THREE_VRM = vrmModule;
+      } catch (err) {
+        await loadScriptAny([
+          getLocalLibUrl('three-vrm.min.js'),
+          'https://unpkg.com/@pixiv/three-vrm@2.0.1/lib/three-vrm.min.js'
+        ]);
+      }
+      if (!getVrmPlugin()) {
+        try {
+          await loadModuleScript("import * as THREE_VRM from '" + getLocalLibUrl('three-vrm.module.js') + "'; window.THREE_VRM = THREE_VRM;");
+        } catch {}
+      }
+      if (!getVrmPlugin()) {
+        throw new Error('vrm_plugin_missing');
+      }
+    }
+
+    async function ensureGltfLoader() {
+      if (window.THREE && THREE.GLTFLoader) return;
+      try {
+        await loadScriptOnce(getLocalLibUrl('GLTFLoader.js'));
+      } catch {}
+      if (window.THREE && THREE.GLTFLoader) return;
+      try {
+        var loaderModule = await dynamicImport(getLocalLibUrl('GLTFLoader.mjs'));
+        if (loaderModule && loaderModule.GLTFLoader) {
+          THREE.GLTFLoader = loaderModule.GLTFLoader;
+          return;
+        }
+      } catch {}
+      try {
+        await loadModuleScript("import { GLTFLoader } from '" + getLocalLibUrl('GLTFLoader.mjs') + "'; window.THREE.GLTFLoader = GLTFLoader;");
+        if (window.THREE && THREE.GLTFLoader) return;
+      } catch {}
+      try {
+        var loaderModuleRemote = await dynamicImport('https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+        if (loaderModuleRemote && loaderModuleRemote.GLTFLoader) {
+          THREE.GLTFLoader = loaderModuleRemote.GLTFLoader;
+          return;
+        }
+      } catch {}
+      throw new Error('gltf_loader_missing');
+    }
+
+    function mapSkinColor(tone) {
+      var map = {
+        porcelain: 0xf7d9c8,
+        warm: 0xf0c2a3,
+        wheat: 0xe2b18d,
+        tan: 0xd29b76,
+        deep: 0xb07a57
+      };
+      return map[tone] || 0xf0c2a3;
+    }
+
+    function showWebglStage(show, text) {
+      var stage = document.getElementById('webglStage');
+      var hint = document.getElementById('stageHint');
+      if (!stage || !hint) return;
+      stage.style.display = show ? 'block' : 'none';
+      hint.style.display = show ? 'inline-flex' : 'none';
+      if (text) hint.textContent = text;
+    }
+
+    function setAvatarDomVisible(show) {
+      var avatarDom = document.getElementById('avatarNode');
+      if (!avatarDom) return;
+      avatarDom.style.display = show ? 'block' : 'none';
+    }
+
+    function mapColor(slot) {
+      var map = {
+        inner: '#8ec5ff',
+        outer: '#5a7bc6',
+        bottom: '#697ea1',
+        shoes: '#34445f',
+        accessories: '#f59e0b'
+      };
+      return map[slot] || '#94a3b8';
+    }
+
+    function applyOutfitVisual(outfit) {
+      var torso = document.getElementById('torsoNode');
+      var legLeft = document.getElementById('legLeft');
+      var legRight = document.getElementById('legRight');
+      var shoeLeft = document.getElementById('shoeLeft');
+      var shoeRight = document.getElementById('shoeRight');
+
+      var outerColor = outfit && outfit.outer ? mapColor('outer') : '#93a8c9';
+      var bottomColor = outfit && outfit.bottom ? mapColor('bottom') : '#8da1c0';
+      var shoeColor = outfit && outfit.shoes ? mapColor('shoes') : '#1b283f';
+
+      torso.style.background = 'linear-gradient(180deg, #e6edfa 0%,' + outerColor + ' 100%)';
+      legLeft.style.background = 'linear-gradient(180deg, #d5def0 0%,' + bottomColor + ' 100%)';
+      legRight.style.background = 'linear-gradient(180deg, #d5def0 0%,' + bottomColor + ' 100%)';
+      shoeLeft.style.background = 'linear-gradient(180deg, #3e4c66 0%,' + shoeColor + ' 100%)';
+      shoeRight.style.background = 'linear-gradient(180deg, #3e4c66 0%,' + shoeColor + ' 100%)';
+    }
+
+    function renderSlots(outfit) {
+      var grid = document.getElementById('slotGrid');
+      if (!grid) return;
+      var slots = [
+        { key: 'inner', label: '内搭' },
+        { key: 'outer', label: '外套' },
+        { key: 'bottom', label: '下装' },
+        { key: 'shoes', label: '鞋子' },
+        { key: 'accessories', label: '配饰' }
+      ];
+      grid.innerHTML = slots.map(function (s) {
+        var value = outfit && outfit[s.key] ? outfit[s.key] : '—';
+        return '<div class="slot"><b>' + s.label + '</b><span>' + value + '</span></div>';
+      }).join('');
+    }
+
+    function buildOutfitSummary(outfit) {
+      var o = outfit || {};
+      var lines = [];
+      if (o.inner) lines.push('内搭/' + o.inner);
+      if (o.outer) lines.push('外套/' + o.outer);
+      if (o.bottom) lines.push('下装/' + o.bottom);
+      if (o.shoes) lines.push('鞋子/' + o.shoes);
+      if (o.accessories) lines.push('配饰/' + o.accessories);
+      if (!lines.length) return '当前暂无完整搭配，先去天气页生成搭配。';
+      return lines.join(' · ');
+    }
+
+    function renderWeather(weather) {
+      var w = weather || {};
+      setText('weatherMain', '天气：' + (w.text || '-') + '  ' + (w.temp !== undefined ? w.temp : '-') + '°');
+      setText('weatherFeels', '体感：' + (w.feelsLike !== undefined ? w.feelsLike : '-') + '°');
+      setText('weatherHumidity', '湿度：' + (w.humidity !== undefined ? w.humidity : '-') + '%');
+      var wind = (w.windDir || '-') + ' ' + (w.windScale !== undefined ? w.windScale : '-') + '级';
+      setText('weatherWind', '风力：' + wind);
+    }
+
+    function applyModelTransform(root, config) {
+      var box = new THREE.Box3().setFromObject(root);
+      var size = new THREE.Vector3();
+      var center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      root.position.sub(center);
+
+      var fitScale = 1;
+      if (config.autoFit && size.y > 0) {
+        fitScale = 1.7 / size.y;
+      }
+      var finalScale = config.scale * fitScale;
+      root.scale.multiplyScalar(finalScale);
+      root.position.x += config.offset.x;
+      root.position.y += config.offset.y;
+      root.position.z += config.offset.z;
+      root.rotation.set(config.rotation.x, config.rotation.y, config.rotation.z);
+    }
+
+    function countMeshes(root) {
+      var count = 0;
+      if (!root) return count;
+      root.traverse(function (node) {
+        if (node.isMesh) count += 1;
+      });
+      return count;
+    }
+
+    function getBoundsInfo(root) {
+      var box = new THREE.Box3().setFromObject(root);
+      var size = new THREE.Vector3();
+      var center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      return { size: size, center: center };
+    }
+
+    function createDebugHelpers(scene) {
+      var group = new THREE.Group();
+      var axes = new THREE.AxesHelper(1.2);
+      group.add(axes);
+      var box = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.4, 0.4),
+        new THREE.MeshStandardMaterial({ color: 0xff4d67, emissive: 0x220008 })
+      );
+      box.position.set(0, 0.2, 0);
+      group.add(box);
+      scene.add(group);
+      return group;
+    }
+
+    function forceVisibleMaterials(root) {
+      if (!root) return;
+      root.traverse(function (node) {
+        if (!node || node.visible === false) node.visible = true;
+        if (!node.isMesh) return;
+        var mats = Array.isArray(node.material) ? node.material : [node.material];
+        mats.forEach(function (m) {
+          if (!m) return;
+          if (m.opacity !== undefined) m.opacity = 1;
+          if (m.transparent !== undefined) m.transparent = false;
+          if (m.depthWrite !== undefined) m.depthWrite = true;
+          if (m.side !== undefined) m.side = THREE.DoubleSide;
+          if (m.emissive && m.emissive.setHex) {
+            m.emissive.setHex(0x111111);
+          }
+          if (m.needsUpdate !== undefined) m.needsUpdate = true;
+        });
+        node.frustumCulled = false;
+        if (node.layers && node.layers.enableAll) node.layers.enableAll();
+        if (node.skeleton && node.skeleton.pose) {
+          try { node.skeleton.pose(); } catch {}
+        }
+      });
+    }
+
+    function buildCompatMaterial(source, mesh, mode) {
+      if (mode === 'normal') {
+        var normalMat = new THREE.MeshNormalMaterial({
+          side: THREE.DoubleSide
+        });
+        if ('skinning' in normalMat) normalMat.skinning = !!mesh.isSkinnedMesh;
+        if ('morphTargets' in normalMat) normalMat.morphTargets = !!mesh.morphTargetInfluences;
+        if ('morphNormals' in normalMat) normalMat.morphNormals = !!mesh.morphTargetInfluences;
+        return normalMat;
+      }
+
+      var color = (source && source.color && source.color.clone) ? source.color.clone() : new THREE.Color(0xdbeafe);
+      if (color.r < 0.03 && color.g < 0.03 && color.b < 0.03) {
+        color = new THREE.Color(0xdbeafe);
+      }
+      var mat = new THREE.MeshStandardMaterial({
+        color: color,
+        map: source && source.map ? source.map : null,
+        roughness: Number.isFinite(source && source.roughness) ? source.roughness : 0.75,
+        metalness: Number.isFinite(source && source.metalness) ? Math.min(0.2, source.metalness) : 0.05,
+        side: THREE.DoubleSide,
+        transparent: false,
+        opacity: 1,
+        depthWrite: true
+      });
+      if ('skinning' in mat) mat.skinning = !!mesh.isSkinnedMesh;
+      if ('morphTargets' in mat) mat.morphTargets = !!mesh.morphTargetInfluences;
+      if ('morphNormals' in mat) mat.morphNormals = !!mesh.morphTargetInfluences;
+      if (mat.map && THREE.SRGBColorSpace) {
+        mat.map.colorSpace = THREE.SRGBColorSpace;
+      }
+      mat.emissive = new THREE.Color(0x080808);
+      return mat;
+    }
+
+    function applyCompatibilityMaterials(root, mode) {
+      if (!root || mode === 'original') return 0;
+      var replaced = 0;
+      root.traverse(function (node) {
+        if (!node || !node.isMesh || !node.material) return;
+        var mats = Array.isArray(node.material) ? node.material : [node.material];
+        var mapped = mats.map(function (src) {
+          replaced += 1;
+          return buildCompatMaterial(src, node, mode);
+        });
+        node.material = Array.isArray(node.material) ? mapped : mapped[0];
+      });
+      return replaced;
+    }
+
+    function inspectModel(root) {
+      var stats = {
+        meshes: 0,
+        skinned: 0,
+        visible: 0,
+        vertices: 0
+      };
+      if (!root) return stats;
+      root.traverse(function (node) {
+        if (!node || !node.isMesh) return;
+        stats.meshes += 1;
+        if (node.visible !== false) stats.visible += 1;
+        if (node.isSkinnedMesh) stats.skinned += 1;
+        var pos = node.geometry && node.geometry.attributes ? node.geometry.attributes.position : null;
+        if (pos && Number.isFinite(pos.count)) stats.vertices += pos.count;
+      });
+      return stats;
+    }
+
+    function isFaceLikeMaterialName(name) {
+      var n = String(name || '').toLowerCase();
+      if (!n) return false;
+      return /face|head|skin|body|eye|iris|brow|lash|tooth|teeth|tongue|hair|ear|nose|mouth|lip|cheek/.test(n);
+    }
+
+    function classifyOutfitSlot(materialName, yRatio) {
+      var n = String(materialName || '').toLowerCase();
+      if (/shoe|boot|foot|sneaker|靴|鞋/.test(n)) return 'shoes';
+      if (/pants|trouser|skirt|dressbottom|leg|sock|stocking|裙|裤|腿|袜/.test(n)) return 'bottom';
+      if (/coat|jacket|hoodie|cardigan|outer|cloak|披|外套/.test(n)) return 'outer';
+      if (/shirt|tops|blouse|onepiece|uniform|inner|上衣|内搭|衬衫/.test(n)) return 'inner';
+      if (yRatio < 0.2) return 'shoes';
+      if (yRatio < 0.5) return 'bottom';
+      return 'inner';
+    }
+
+    function getOutfitTintPalette(outfit) {
+      var o = outfit || {};
+      function color(hex) { return new THREE.Color(hex); }
+      var inner = color(0xdbeafe);
+      var outer = color(0x64748b);
+      var bottom = color(0x94a3b8);
+      var shoes = color(0x1f2937);
+
+      var innerText = String(o.inner || '');
+      var outerText = String(o.outer || '');
+      var bottomText = String(o.bottom || '');
+      var shoesText = String(o.shoes || '');
+
+      if (innerText.includes('T恤')) inner = color(0xa7d8ff);
+      else if (innerText.includes('衬衫')) inner = color(0xf1f5f9);
+      else if (innerText.includes('毛衣')) inner = color(0xcbd5e1);
+      else if (innerText.includes('运动')) inner = color(0xbfdbfe);
+
+      if (outerText.includes('羽绒')) outer = color(0x334155);
+      else if (outerText.includes('外套')) outer = color(0x475569);
+      else if (outerText.includes('风衣')) outer = color(0x6b7280);
+
+      if (bottomText.includes('裙')) bottom = color(0x7c83ff);
+      else if (bottomText.includes('裤')) bottom = color(0x64748b);
+
+      if (shoesText.includes('运动')) shoes = color(0x0f172a);
+      else if (shoesText.includes('鞋')) shoes = color(0x1e293b);
+
+      return { inner: inner, outer: outer, bottom: bottom, shoes: shoes };
+    }
+
+    var __outfitTextureLoader = null;
+    var __outfitTextureCache = {};
+    function getOutfitTextureLoader() {
+      if (!__outfitTextureLoader) {
+        __outfitTextureLoader = new THREE.TextureLoader();
+      }
+      return __outfitTextureLoader;
+    }
+    function loadOutfitTexture(url) {
+      var safeUrl = String(url || '').trim();
+      if (!safeUrl) return Promise.resolve(null);
+      if (__outfitTextureCache[safeUrl]) return __outfitTextureCache[safeUrl];
+      __outfitTextureCache[safeUrl] = new Promise(function (resolve) {
+        try {
+          getOutfitTextureLoader().load(
+            safeUrl,
+            function (texture) {
+              if (texture && THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+              if (texture) {
+                texture.wrapS = THREE.RepeatWrapping;
+                texture.wrapT = THREE.RepeatWrapping;
+              }
+              resolve(texture || null);
+            },
+            undefined,
+            function () { resolve(null); }
+          );
+        } catch {
+          resolve(null);
+        }
+      });
+      return __outfitTextureCache[safeUrl];
+    }
+
+    function bindOutfitMaterials(root) {
+      if (!root) return { items: [] };
+      var allBox = new THREE.Box3().setFromObject(root);
+      var allSize = new THREE.Vector3();
+      allBox.getSize(allSize);
+      var minY = allBox.min.y;
+      var maxY = allBox.max.y;
+      var height = Math.max(0.001, maxY - minY);
+      var items = [];
+
+      root.traverse(function (node) {
+        if (!node || !node.isMesh || !node.material) return;
+        var nodeBox = new THREE.Box3().setFromObject(node);
+        var center = new THREE.Vector3();
+        nodeBox.getCenter(center);
+        var yRatio = (center.y - minY) / height;
+        var materials = Array.isArray(node.material) ? node.material : [node.material];
+        materials.forEach(function (mat) {
+          if (!mat || !mat.color) return;
+          var matName = String(mat.name || node.name || '');
+          if (isFaceLikeMaterialName(matName)) return;
+          var slot = classifyOutfitSlot(matName, yRatio);
+          items.push({
+            mat: mat,
+            slot: slot,
+            originalColor: mat.color.clone(),
+            originalMap: mat.map || null
+          });
+        });
+      });
+      return { items: items };
+    }
+
+    async function applyOutfitToMaterials(binding, outfit, textures) {
+      if (!binding || !binding.items || !binding.items.length) return 0;
+      var palette = getOutfitTintPalette(outfit || {});
+      var textureBySlot = {};
+      var sourceTextures = textures && typeof textures === 'object' ? textures : {};
+      var slots = ['inner', 'outer', 'bottom', 'shoes', 'accessories'];
+      var loadTasks = slots.map(async function (slot) {
+        var url = String(sourceTextures[slot] || '').trim();
+        if (!/^https?:\/\/.+/i.test(url)) return;
+        textureBySlot[slot] = await loadOutfitTexture(url);
+      });
+      await Promise.all(loadTasks);
+
+      var touched = 0;
+      binding.items.forEach(function (item) {
+        if (!item || !item.mat || !item.mat.color) return;
+        var target = palette[item.slot] || null;
+        if (!target) return;
+        var strength = 0.42;
+        if (item.slot === 'outer') strength = 0.55;
+        if (item.slot === 'bottom') strength = 0.5;
+        if (item.slot === 'shoes') strength = 0.62;
+        var mixed = item.originalColor.clone().lerp(target, strength);
+        var tex = textureBySlot[item.slot] || null;
+        item.mat.map = tex || item.originalMap || null;
+        if (tex) {
+          // Keep texture details visible while preserving slot color mood.
+          mixed = mixed.lerp(new THREE.Color(0xffffff), 0.42);
+        }
+        item.mat.color.copy(mixed);
+        item.mat.needsUpdate = true;
+        touched += 1;
+      });
+      return touched;
+    }
+
+    function createStageInteraction(stage, group, camera, options) {
+      options = options || {};
+      var cameraTarget = options.target || new THREE.Vector3(0, 0.95, 0);
+      var yOffset = Number.isFinite(options.yOffset) ? options.yOffset : 0.35;
+      var state = {
+        dragging: false,
+        lastX: 0,
+        pinchDistance: 0,
+        zoom: Number.isFinite(options.zoom) ? options.zoom : (camera && camera.position ? camera.position.z : 5)
+      };
+      var minZoom = Number.isFinite(options.minZoom) ? options.minZoom : 3.0;
+      var maxZoom = Number.isFinite(options.maxZoom) ? options.maxZoom : 10;
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function applyZoom(nextZoom) {
+        state.zoom = clamp(nextZoom, minZoom, maxZoom);
+        if (camera && camera.position) {
+          camera.position.set(cameraTarget.x, cameraTarget.y + yOffset, cameraTarget.z + state.zoom);
+          camera.lookAt(cameraTarget.x, cameraTarget.y, cameraTarget.z);
+        }
+      }
+
+      function getTouchDistance(touches) {
+        if (!touches || touches.length < 2) return 0;
+        var dx = touches[0].clientX - touches[1].clientX;
+        var dy = touches[0].clientY - touches[1].clientY;
+        return Math.sqrt(dx * dx + dy * dy);
+      }
+
+      function onPointerDown(e) {
+        state.dragging = true;
+        state.lastX = e.clientX || 0;
+        try {
+          if (stage.setPointerCapture && e.pointerId !== undefined) {
+            stage.setPointerCapture(e.pointerId);
+          }
+        } catch {}
+      }
+
+      function onPointerMove(e) {
+        if (!state.dragging || !group) return;
+        var x = e.clientX || 0;
+        var dx = x - state.lastX;
+        state.lastX = x;
+        group.rotation.y += dx * 0.01;
+      }
+
+      function onPointerUp(e) {
+        state.dragging = false;
+        try {
+          if (stage.releasePointerCapture && e.pointerId !== undefined) {
+            stage.releasePointerCapture(e.pointerId);
+          }
+        } catch {}
+      }
+
+      function onWheel(e) {
+        e.preventDefault();
+        var delta = Number(e.deltaY) || 0;
+        applyZoom(state.zoom + delta * 0.01);
+      }
+
+      function onTouchStart(e) {
+        if (e.touches && e.touches.length >= 2) {
+          state.pinchDistance = getTouchDistance(e.touches);
+        }
+      }
+
+      function onTouchMove(e) {
+        if (e.touches && e.touches.length >= 2) {
+          var nextDistance = getTouchDistance(e.touches);
+          if (state.pinchDistance > 0 && nextDistance > 0) {
+            var delta = nextDistance - state.pinchDistance;
+            applyZoom(state.zoom - delta * 0.01);
+          }
+          state.pinchDistance = nextDistance;
+        }
+      }
+
+      function onTouchEnd() {
+        state.pinchDistance = 0;
+      }
+
+      stage.style.touchAction = 'none';
+      stage.addEventListener('pointerdown', onPointerDown);
+      stage.addEventListener('pointermove', onPointerMove);
+      stage.addEventListener('pointerup', onPointerUp);
+      stage.addEventListener('pointercancel', onPointerUp);
+      stage.addEventListener('wheel', onWheel, { passive: false });
+      stage.addEventListener('touchstart', onTouchStart, { passive: true });
+      stage.addEventListener('touchmove', onTouchMove, { passive: true });
+      stage.addEventListener('touchend', onTouchEnd, { passive: true });
+
+      applyZoom(state.zoom);
+
+      return {
+        state: state,
+        setTarget: function (nextTarget) {
+          if (nextTarget && Number.isFinite(nextTarget.x) && Number.isFinite(nextTarget.y) && Number.isFinite(nextTarget.z)) {
+            cameraTarget = nextTarget;
+            applyZoom(state.zoom);
+          }
+        },
+        setYOffset: function (nextYOffset) {
+          if (Number.isFinite(nextYOffset)) {
+            yOffset = nextYOffset;
+            applyZoom(state.zoom);
+          }
+        },
+        setZoomBounds: function (min, max) {
+          if (Number.isFinite(min)) minZoom = min;
+          if (Number.isFinite(max)) maxZoom = max;
+          if (maxZoom < minZoom) maxZoom = minZoom;
+          applyZoom(state.zoom);
+        },
+        setZoom: function (value) {
+          applyZoom(value);
+        },
+        dispose: function () {
+          stage.removeEventListener('pointerdown', onPointerDown);
+          stage.removeEventListener('pointermove', onPointerMove);
+          stage.removeEventListener('pointerup', onPointerUp);
+          stage.removeEventListener('pointercancel', onPointerUp);
+          stage.removeEventListener('wheel', onWheel);
+          stage.removeEventListener('touchstart', onTouchStart);
+          stage.removeEventListener('touchmove', onTouchMove);
+          stage.removeEventListener('touchend', onTouchEnd);
+        }
+      };
+    }
+
+    function fitCameraToObject(camera, object, offset) {
+      var box = new THREE.Box3().setFromObject(object);
+      var size = new THREE.Vector3();
+      var center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      var maxSize = Math.max(size.x, size.y, size.z);
+      if (!isFinite(maxSize) || maxSize <= 0) {
+        return { size: size, center: center, distance: 0 };
+      }
+      var fitHeightDistance = maxSize / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)));
+      var fitWidthDistance = fitHeightDistance / (camera.aspect || 1);
+      var distance = (offset || 1.4) * Math.max(fitHeightDistance, fitWidthDistance);
+      camera.near = Math.max(0.01, distance / 100);
+      camera.far = Math.max(50, distance * 100);
+      camera.position.set(center.x, center.y + maxSize * 0.08, center.z + distance);
+      camera.lookAt(center);
+      camera.updateProjectionMatrix();
+      return { size: size, center: center, distance: distance };
+    }
+
+    async function loadGltfModel(url, type) {
+      if (!url) throw new Error('model_url_empty');
+      await ensureThree();
+      await ensureGltfLoader();
+      if (type === 'vrm') {
+        await ensureVrmSupport();
+      }
+      return new Promise(function (resolve, reject) {
+        var loader = new THREE.GLTFLoader();
+        if (type === 'vrm') {
+          var VrmPlugin = getVrmPlugin();
+          if (VrmPlugin) {
+            loader.register(function (parser) { return new VrmPlugin(parser); });
+          }
+        }
+        loader.load(url, function (gltf) {
+          resolve(gltf);
+        }, undefined, function (err) {
+          reject(err || new Error('gltf_load_failed'));
+        });
+      });
+    }
+
+    async function loadExternalModel(config, group) {
+      if (!config || !config.url) return null;
+      var gltf = await loadGltfModel(config.url, config.type);
+      var vrm = gltf && gltf.userData ? gltf.userData.vrm : null;
+      var root = vrm ? vrm.scene : (gltf.scene || (gltf.scenes && gltf.scenes[0]));
+      if (!root) throw new Error('gltf_scene_empty');
+      if (vrm) {
+        var vrmUtils = getVrmUtils();
+        if (vrmUtils && vrmUtils.rotateVRM0) {
+          vrmUtils.rotateVRM0(vrm);
+        }
+      }
+      root.traverse(function (node) {
+        if (node.isMesh) {
+          node.frustumCulled = false;
+        }
+      });
+      applyModelTransform(root, config);
+      group.add(root);
+      return { root: root, vrm: vrm };
+    }
+
+    function createProceduralAvatar(group, payload) {
+      var skinColor = mapSkinColor(payload && payload.avatar ? payload.avatar.skinTone : 'warm');
+      var outfit = payload && payload.outfit ? payload.outfit : {};
+
+      var headMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.55, metalness: 0.05 });
+      var torsoMat = new THREE.MeshStandardMaterial({ color: outfit.outer ? 0x5a7bc6 : 0x93a8c9, roughness: 0.6 });
+      var bottomMat = new THREE.MeshStandardMaterial({ color: outfit.bottom ? 0x697ea1 : 0x8da1c0, roughness: 0.65 });
+      var shoeMat = new THREE.MeshStandardMaterial({ color: outfit.shoes ? 0x1b283f : 0x2b3b52, roughness: 0.7 });
+
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 32, 24), headMat);
+      head.position.set(0, 1.55, 0);
+      group.add(head);
+
+      var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, 1.15, 28), torsoMat);
+      torso.position.set(0, 0.6, 0);
+      group.add(torso);
+
+      var hip = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.35, 22), bottomMat);
+      hip.position.set(0, -0.1, 0);
+      group.add(hip);
+
+      var legL = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.95, 18), bottomMat);
+      legL.position.set(-0.25, -0.75, 0);
+      group.add(legL);
+
+      var legR = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.95, 18), bottomMat);
+      legR.position.set(0.25, -0.75, 0);
+      group.add(legR);
+
+      var shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.62), shoeMat);
+      shoeL.position.set(-0.25, -1.25, 0.12);
+      group.add(shoeL);
+
+      var shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.62), shoeMat);
+      shoeR.position.set(0.25, -1.25, 0.12);
+      group.add(shoeR);
+
+      group.position.y = -0.2;
+      return { head: head };
+    }
+
+    async function init() {
+      window.__avatarRuntimeControls = null;
+      var query = getQuery();
+      var payload = parsePayload(query.payloadRaw);
+      var pageDebugMode = false;
+      if (query && query.debug === '1') pageDebugMode = true;
+      if (!pageDebugMode && payload && payload.debug === '1') pageDebugMode = true;
+      if (pageDebugMode) {
+        document.body.classList.add('debug-mode');
+      }
+      document.title = '今日3D试衣';
+
+      var engineText = query.engine === 'webgl3d' ? 'WebGL 3D' : 'Live2D';
+      var qualityText = String(query.quality || 'auto').toUpperCase();
+      setText('metaText', engineText + ' ｜ 画质 ' + qualityText);
+      setText('runtimeInfo', 'engine=' + query.engine + ', quality=' + query.quality + ', sync=' + query.sync);
+      setText('payloadText', JSON.stringify(payload, null, 2));
+      renderWeather(payload.weather || {});
+      setText('outfitSummary', buildOutfitSummary(payload.outfit || {}));
+
+      renderSlots(payload.outfit || {});
+      applyOutfitVisual(payload.outfit || {});
+
+      var manifestData = null;
+      if (query.manifest) {
+        try {
+          var res = await fetch(query.manifest, { method: 'GET' });
+          if (!res.ok) throw new Error('HTTP_' + res.status);
+          var data = await res.json();
+          manifestData = data;
+          setText('manifestStatus', 'manifest: ok');
+          var manifestText = '版本: ' + (data.version || '-') + '，引擎: ' + (data.engine || '-') + '，更新时间: ' + new Date(data.updatedAt || Date.now()).toLocaleString();
+          var m = document.getElementById('manifestText');
+          if (m) {
+            m.textContent = manifestText;
+            m.classList.remove('warn');
+            m.classList.add('ok');
+          }
+          if (data && data.model && data.model.url) {
+            setModelStatus('准备加载: ' + data.model.url, false);
+          }
+          postToMiniProgram('manifest_loaded', { ok: true, version: data.version || '' });
+        } catch (err) {
+          var mt = document.getElementById('manifestText');
+          if (mt) {
+            mt.textContent = 'manifest 请求失败: ' + (err.message || 'unknown');
+            mt.classList.remove('ok');
+            mt.classList.add('warn');
+          }
+          setText('manifestStatus', 'manifest: fail');
+          setModelStatus('manifest 失败', false);
+          postToMiniProgram('manifest_loaded', { ok: false, error: err.message || 'manifest_failed' });
+        }
+      } else {
+        var mt2 = document.getElementById('manifestText');
+        if (mt2) {
+          mt2.textContent = '未配置 manifest，运行时使用默认配置';
+          mt2.classList.remove('ok');
+          mt2.classList.add('warn');
+        }
+        setModelStatus('未配置 manifest', false);
+      }
+
+      if (query.engine === 'webgl3d') {
+        try {
+          showWebglStage(true, '3D 初始化中');
+          await initWebGL(payload, manifestData, query);
+          showWebglStage(true, '3D 运行中｜拖动旋转｜双指缩放');
+        } catch (err) {
+          showWebglStage(false, '3D 初始化失败');
+          setAvatarDomVisible(true);
+          setModelStatus('3D 失败: ' + (err.message || 'webgl_failed'), false);
+          console.warn('[runtime] WebGL init failed', err);
+          postToMiniProgram('runtime_action', { action: 'webgl_failed', error: err.message || 'webgl_failed' });
+        }
+      }
+
+      postToMiniProgram('runtime_ready', {
+        engine: query.engine,
+        quality: query.quality,
+        version: query.version
+      });
+
+      function triggerMotion(motionName) {
+        var controls = window.__avatarRuntimeControls;
+        if (controls && controls.playMotion) {
+          controls.playMotion(motionName);
+        }
+        postToMiniProgram('runtime_action', { action: 'motion', motion: motionName });
+      }
+
+      var btnIdle = document.getElementById('btnIdle');
+      if (btnIdle) {
+        btnIdle.addEventListener('click', function () {
+          triggerMotion('idle');
+        });
+      }
+
+      var btnToWeather = document.getElementById('btnToWeather');
+      if (btnToWeather) {
+        btnToWeather.addEventListener('click', function () {
+          switchMiniTab('/pages/index/index');
+        });
+      }
+
+      var btnToWardrobe = document.getElementById('btnToWardrobe');
+      if (btnToWardrobe) {
+        btnToWardrobe.addEventListener('click', function () {
+          switchMiniTab('/pages/wardrobe/wardrobe');
+        });
+      }
+
+      var btnWave = document.getElementById('btnWave');
+      if (btnWave) {
+        btnWave.addEventListener('click', function () {
+          triggerMotion('wave');
+        });
+      }
+
+      var btnWalk = document.getElementById('btnWalk');
+      if (btnWalk) {
+        btnWalk.addEventListener('click', function () {
+          triggerMotion('walk');
+        });
+      }
+
+      var btnTurn = document.getElementById('btnTurn');
+      if (btnTurn) {
+        btnTurn.addEventListener('click', function () {
+          triggerMotion('turn');
+        });
+      }
+
+      var btnReset = document.getElementById('btnReset');
+      if (btnReset) {
+        btnReset.addEventListener('click', function () {
+          var controls = window.__avatarRuntimeControls;
+          if (controls && controls.resetView) {
+            controls.resetView();
+          }
+          postToMiniProgram('runtime_action', { action: 'reset_view' });
+        });
+      }
+
+      var btnOutfit = document.getElementById('btnOutfit');
+      if (btnOutfit) {
+        btnOutfit.addEventListener('click', async function () {
+          var controls = window.__avatarRuntimeControls;
+          var touched = 0;
+          if (controls && controls.applyOutfit) {
+            touched = await controls.applyOutfit(payload.outfit || {}, payload.textures || {});
+          }
+          postToMiniProgram('runtime_action', { action: 'apply_outfit', outfit: payload.outfit || {} });
+          showWebglStage(true, '换装已同步｜层数 ' + touched + ' ｜拖动旋转｜双指缩放');
+        });
+      }
+    }
+
+    async function initWebGL(payload, manifest, query) {
+      var stage = document.getElementById('webglStage');
+      if (!stage) throw new Error('no_webgl_stage');
+
+      await ensureThree();
+
+      setAvatarDomVisible(false);
+      stage.innerHTML = '';
+
+      var width = stage.clientWidth || 320;
+      var height = stage.clientHeight || 420;
+      var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(window.devicePixelRatio || 1);
+      if (renderer.outputColorSpace !== undefined && THREE.SRGBColorSpace) {
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+      } else if (renderer.outputEncoding !== undefined && THREE.sRGBEncoding) {
+        renderer.outputEncoding = THREE.sRGBEncoding;
+      }
+      if (!renderer.getContext()) {
+        throw new Error('webgl_context_failed');
+      }
+      stage.appendChild(renderer.domElement);
+
+      var scene = new THREE.Scene();
+      var camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 1000);
+      camera.position.set(0, 1.6, 5.2);
+      if (camera.layers && camera.layers.enableAll) camera.layers.enableAll();
+      var viewTarget = new THREE.Vector3(0, 0.95, 0);
+      var viewZoom = 5.2;
+      var viewYOffset = 0.35;
+      var minZoomBound = 2.8;
+      var maxZoomBound = 10;
+
+      var ambient = new THREE.AmbientLight(0xffffff, 0.75);
+      scene.add(ambient);
+      var keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+      keyLight.position.set(2.4, 3.6, 3.8);
+      scene.add(keyLight);
+      var rimLight = new THREE.DirectionalLight(0x93c5fd, 0.35);
+      rimLight.position.set(-2.4, 2.8, -3.2);
+      scene.add(rimLight);
+
+      var group = new THREE.Group();
+      scene.add(group);
+
+      var head = null;
+      var modelUsed = false;
+      var modelRoot = null;
+      var modelBaseY = 0;
+      var outfitBinding = null;
+      var lastOutfitTouched = 0;
+      var vrmInstance = null;
+      var debugEnabled = false;
+      if (query && query.debug === '1') debugEnabled = true;
+      if (!debugEnabled && (manifest && manifest.debug === '1')) debugEnabled = true;
+      if (!debugEnabled && (payload && payload.debug === '1')) debugEnabled = true;
+      var debugGroup = debugEnabled ? createDebugHelpers(scene) : null;
+      var modelConfig = manifest && manifest.model ? normalizeModelConfig(manifest.model) : null;
+      var materialMode = normalizeMaterialMode(query && query.materialMode, modelConfig && modelConfig.type);
+      if (modelConfig) {
+        if (!query || !query.materialMode) {
+          materialMode = normalizeMaterialMode(modelConfig.materialMode, modelConfig.type);
+        }
+        modelConfig.materialMode = materialMode;
+      }
+      if (modelConfig && modelConfig.url) {
+        try {
+          showWebglStage(true, '加载模型中');
+          setModelStatus('加载中: ' + modelConfig.url, false);
+          var result = await loadExternalModel(modelConfig, group);
+          if (result && result.root) {
+            modelUsed = true;
+            modelRoot = result.root;
+            vrmInstance = result.vrm || null;
+            forceVisibleMaterials(result.root);
+            var replacedMaterials = applyCompatibilityMaterials(result.root, materialMode);
+            outfitBinding = bindOutfitMaterials(result.root);
+            lastOutfitTouched = await applyOutfitToMaterials(
+              outfitBinding,
+              payload && payload.outfit ? payload.outfit : {},
+              payload && payload.textures ? payload.textures : {}
+            );
+            var fit = fitCameraToObject(camera, result.root, 1.45);
+            var meshInfo = inspectModel(result.root);
+            modelBaseY = result.root.position.y;
+            if (fit && fit.center) {
+              viewTarget = fit.center.clone();
+              viewZoom = Math.max(2.8, fit.distance || 4.2);
+              viewYOffset = Math.max(0.1, (fit.size && fit.size.y ? fit.size.y * 0.08 : 0.3));
+              minZoomBound = Math.max(3.0, viewZoom * 0.9);
+              maxZoomBound = Math.max(8, viewZoom * 2.2);
+            }
+            if (debugEnabled) {
+              try {
+                var box = new THREE.Box3().setFromObject(result.root);
+                var helper = new THREE.Box3Helper(box, 0x22ff99);
+                scene.add(helper);
+              } catch {}
+            }
+            if (fit && fit.distance) {
+              setModelStatus(
+                '模型已加载 · mesh ' + meshInfo.meshes +
+                ' · 材质 ' + materialMode +
+                (replacedMaterials ? ('(' + replacedMaterials + ')') : '') +
+                ' · 换装层 ' + lastOutfitTouched +
+                ' · 距离 ' + Math.round(fit.distance * 100) / 100 + ' · 可拖动旋转',
+                true
+              );
+            } else {
+              setModelStatus(
+                '模型已加载 · mesh ' + meshInfo.meshes +
+                ' · 材质 ' + materialMode +
+                (replacedMaterials ? ('(' + replacedMaterials + ')') : '') +
+                ' · 换装层 ' + lastOutfitTouched +
+                ' · 可拖动旋转',
+                true
+              );
+            }
+            showWebglStage(true, '模型加载完成');
+            postToMiniProgram('runtime_action', {
+              action: 'model_loaded',
+              url: modelConfig.url,
+              materialMode: materialMode,
+              outfitLayers: lastOutfitTouched,
+              meshes: meshInfo.meshes,
+              skinned: meshInfo.skinned,
+              vertices: meshInfo.vertices
+            });
+          }
+        } catch (err) {
+          console.warn('[runtime] model load failed', err);
+          postToMiniProgram('runtime_action', { action: 'model_failed', error: err.message || 'model_failed' });
+          setModelStatus('加载失败: ' + (err.message || 'model_failed'), false);
+          showWebglStage(true, '模型加载失败');
+        }
+      }
+
+      if (!modelUsed) {
+        var fallback = createProceduralAvatar(group, payload);
+        head = fallback.head;
+        if (!modelConfig || !modelConfig.url) {
+          setModelStatus('未配置模型，已使用兜底', false);
+        }
+        var fallbackFit = fitCameraToObject(camera, group, 1.6);
+        if (fallbackFit && fallbackFit.center) {
+          viewTarget = fallbackFit.center.clone();
+          viewZoom = Math.max(2.8, fallbackFit.distance || 4.5);
+          viewYOffset = Math.max(0.1, (fallbackFit.size && fallbackFit.size.y ? fallbackFit.size.y * 0.08 : 0.3));
+          minZoomBound = Math.max(3.0, viewZoom * 0.9);
+          maxZoomBound = Math.max(8, viewZoom * 2.2);
+        }
+      }
+
+      var interaction = createStageInteraction(stage, group, camera, {
+        target: viewTarget,
+        yOffset: viewYOffset,
+        zoom: viewZoom,
+        minZoom: minZoomBound,
+        maxZoom: maxZoomBound
+      });
+      var actionLabelMap = {
+        idle: '待机',
+        wave: '挥手',
+        walk: '行走',
+        turn: '转身'
+      };
+      var motion = {
+        name: 'idle',
+        startedAt: performance.now() * 0.001,
+        duration: 0
+      };
+      var groupBaseRotationY = group.rotation.y;
+      var modelBaseRotationY = modelRoot ? modelRoot.rotation.y : 0;
+
+      var vrmRestPose = {};
+      function getVrmBone(name) {
+        if (!vrmInstance || !vrmInstance.humanoid || !vrmInstance.humanoid.getNormalizedBoneNode) return null;
+        try {
+          return vrmInstance.humanoid.getNormalizedBoneNode(name);
+        } catch {
+          return null;
+        }
+      }
+      function rememberBone(name) {
+        var bone = getVrmBone(name);
+        if (!bone) return;
+        vrmRestPose[name] = bone.quaternion.clone();
+      }
+      function captureVrmRestPose() {
+        [
+          'hips',
+          'spine',
+          'chest',
+          'neck',
+          'head',
+          'leftUpperArm',
+          'leftLowerArm',
+          'rightUpperArm',
+          'rightLowerArm',
+          'leftUpperLeg',
+          'leftLowerLeg',
+          'rightUpperLeg',
+          'rightLowerLeg'
+        ].forEach(rememberBone);
+      }
+      function blendToRest(alpha) {
+        Object.keys(vrmRestPose).forEach(function (name) {
+          var bone = getVrmBone(name);
+          var rest = vrmRestPose[name];
+          if (!bone || !rest) return;
+          bone.quaternion.slerp(rest, alpha);
+        });
+      }
+      function addBoneEuler(name, x, y, z) {
+        var bone = getVrmBone(name);
+        if (!bone) return;
+        bone.rotation.x += x || 0;
+        bone.rotation.y += y || 0;
+        bone.rotation.z += z || 0;
+      }
+      function steerBoneToDirection(boneName, childName, worldDir, strength) {
+        var bone = getVrmBone(boneName);
+        var child = getVrmBone(childName);
+        if (!bone || !child || !bone.parent || !worldDir) return;
+        var parentWorldQuat = new THREE.Quaternion();
+        bone.parent.getWorldQuaternion(parentWorldQuat);
+        var invParentWorldQuat = parentWorldQuat.clone().invert();
+        var desiredParentDir = worldDir.clone().normalize().applyQuaternion(invParentWorldQuat);
+        var currentParentDir = child.position.clone().normalize().applyQuaternion(bone.quaternion).normalize();
+        if (currentParentDir.lengthSq() < 1e-6 || desiredParentDir.lengthSq() < 1e-6) return;
+        var delta = new THREE.Quaternion().setFromUnitVectors(currentParentDir, desiredParentDir);
+        var target = bone.quaternion.clone().premultiply(delta);
+        bone.quaternion.slerp(target, Number.isFinite(strength) ? strength : 0.24);
+      }
+      function setEyeScale(scale, strength) {
+        var leftEye = getVrmBone('leftEye');
+        var rightEye = getVrmBone('rightEye');
+        if (!leftEye || !rightEye) return;
+        var target = new THREE.Vector3(scale, scale, scale);
+        leftEye.scale.lerp(target, Number.isFinite(strength) ? strength : 0.35);
+        rightEye.scale.lerp(target, Number.isFinite(strength) ? strength : 0.35);
+      }
+      function setMotion(name, duration) {
+        var safeName = actionLabelMap[name] ? name : 'idle';
+        motion.name = safeName;
+        motion.startedAt = performance.now() * 0.001;
+        motion.duration = Number(duration) > 0 ? Number(duration) : 0;
+        var hintText = '动作: ' + (actionLabelMap[safeName] || safeName) + ' ｜拖动旋转｜双指缩放';
+        showWebglStage(true, hintText);
+      }
+      if (vrmInstance) {
+        captureVrmRestPose();
+      }
+
+      window.__avatarRuntimeControls = {
+        playMotion: function (name) {
+          if (name === 'wave') return setMotion('wave', 1.6);
+          if (name === 'walk') return setMotion('walk', 2.6);
+          if (name === 'turn') return setMotion('turn', 2.2);
+          return setMotion('idle', 0);
+        },
+        applyOutfit: async function (outfit, textures) {
+          if (!outfitBinding) return 0;
+          lastOutfitTouched = await applyOutfitToMaterials(outfitBinding, outfit || {}, textures || {});
+          return lastOutfitTouched;
+        },
+        resetView: function () {
+          group.rotation.y = groupBaseRotationY;
+          if (modelRoot) {
+            modelRoot.rotation.y = modelBaseRotationY;
+            modelRoot.position.y = modelBaseY;
+          }
+          if (interaction && interaction.state) {
+            interaction.setTarget(viewTarget);
+            interaction.setYOffset(viewYOffset);
+            interaction.setZoomBounds(minZoomBound, maxZoomBound);
+            interaction.setZoom(viewZoom);
+          }
+          setMotion('idle', 0);
+        }
+      };
+
+      function resize() {
+        var w = stage.clientWidth || width;
+        var h = stage.clientHeight || height;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+
+      window.addEventListener('resize', resize);
+
+      var t = 0;
+      function animate() {
+        t += 0.01;
+        var now = performance.now() * 0.001;
+        var elapsed = now - motion.startedAt;
+        if (motion.duration > 0 && elapsed >= motion.duration) {
+          motion.name = 'idle';
+          motion.duration = 0;
+        }
+
+        if (interaction && interaction.state && !interaction.state.dragging && motion.name === 'idle') {
+          group.rotation.y += 0.0016;
+        }
+
+        var idleBob = Math.sin(t * 1.6) * 0.015;
+        var idleTwist = Math.sin(t * 0.8) * 0.01;
+        if (head) head.rotation.y = Math.sin(t * 1.2) * 0.12;
+        if (modelRoot) {
+          modelRoot.position.y = modelBaseY + idleBob;
+          modelRoot.rotation.z = idleTwist;
+        }
+
+        if (vrmInstance) {
+          blendToRest(0.34);
+          var downLeft = new THREE.Vector3(-0.04, -1, 0.02).normalize();
+          var downRight = new THREE.Vector3(0.04, -1, 0.02).normalize();
+
+          addBoneEuler('neck', 0, Math.sin(t * 0.7) * 0.08, 0);
+          addBoneEuler('chest', 0, 0, Math.sin(t * 0.8) * 0.03);
+          // Stronger neutralization for anime-style oversized eyes.
+          setEyeScale(0.52, 0.22);
+
+          if (vrmInstance.expressionManager && vrmInstance.expressionManager.setValue) {
+            // Subtle squint to avoid over-wide anime eyes in close view.
+            var eyeSoft = 0.4 + Math.sin(t * 0.32) * 0.02;
+            try {
+              vrmInstance.expressionManager.setValue('blink', eyeSoft);
+              vrmInstance.expressionManager.setValue('blinkLeft', eyeSoft * 0.98);
+              vrmInstance.expressionManager.setValue('blinkRight', eyeSoft * 1.02);
+              vrmInstance.expressionManager.setValue('surprised', 0);
+              vrmInstance.expressionManager.setValue('wide', 0);
+            } catch {}
+          }
+
+          if (motion.name === 'wave') {
+            var wavePhase = Math.sin(elapsed * 7.0);
+            var waveDirUpper = new THREE.Vector3(0.68, 0.55 + wavePhase * 0.08, 0.08).normalize();
+            var waveDirLower = new THREE.Vector3(0.8, 0.2 + wavePhase * 0.18, 0.28).normalize();
+            steerBoneToDirection('rightUpperArm', 'rightLowerArm', waveDirUpper, 0.52);
+            steerBoneToDirection('rightLowerArm', 'rightHand', waveDirLower, 0.48);
+            steerBoneToDirection('leftUpperArm', 'leftLowerArm', downLeft, 0.42);
+            steerBoneToDirection('leftLowerArm', 'leftHand', downLeft, 0.36);
+          } else if (motion.name === 'walk') {
+            // Ultra-safe walk: avoid limb-axis assumptions for unknown VRM rigs.
+            var gait = Math.sin(elapsed * 4.2);
+            addBoneEuler('hips', gait * 0.028, 0, 0);
+            addBoneEuler('spine', -gait * 0.02, 0, 0);
+            steerBoneToDirection('leftUpperArm', 'leftLowerArm', downLeft, 0.36);
+            steerBoneToDirection('rightUpperArm', 'rightLowerArm', downRight, 0.36);
+            steerBoneToDirection('leftLowerArm', 'leftHand', downLeft, 0.3);
+            steerBoneToDirection('rightLowerArm', 'rightHand', downRight, 0.3);
+            if (modelRoot) {
+              modelRoot.position.y = modelBaseY + idleBob + Math.abs(gait) * 0.006;
+              modelRoot.position.z = Math.sin(elapsed * 2.1) * 0.028;
+            }
+          } else if (motion.name === 'turn') {
+            group.rotation.y += 0.05;
+            steerBoneToDirection('leftUpperArm', 'leftLowerArm', downLeft, 0.4);
+            steerBoneToDirection('rightUpperArm', 'rightLowerArm', downRight, 0.4);
+            steerBoneToDirection('leftLowerArm', 'leftHand', downLeft, 0.34);
+            steerBoneToDirection('rightLowerArm', 'rightHand', downRight, 0.34);
+          } else {
+            steerBoneToDirection('leftUpperArm', 'leftLowerArm', downLeft, 0.48);
+            steerBoneToDirection('rightUpperArm', 'rightLowerArm', downRight, 0.48);
+            steerBoneToDirection('leftLowerArm', 'leftHand', downLeft, 0.4);
+            steerBoneToDirection('rightLowerArm', 'rightHand', downRight, 0.4);
+          }
+          if (modelRoot && motion.name !== 'walk') {
+            modelRoot.position.z = 0;
+          }
+        } else {
+          if (motion.name === 'turn') {
+            group.rotation.y += 0.05;
+          } else if (motion.name === 'walk' && modelRoot) {
+            modelRoot.position.y = modelBaseY + idleBob + Math.abs(Math.sin(elapsed * 6.0)) * 0.01;
+          }
+        }
+
+        if (vrmInstance && vrmInstance.update) {
+          vrmInstance.update(0.016);
+        }
+        if (debugGroup) {
+          debugGroup.rotation.y = Math.sin(t * 0.6) * 0.2;
+        }
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+      setMotion('idle', 0);
+      postToMiniProgram('runtime_action', { action: 'webgl_ready', model: modelUsed ? 'external' : 'procedural' });
+    }
+
+    init();
+  </script>
+</body>
+</html>

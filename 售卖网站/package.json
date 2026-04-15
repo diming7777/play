@@ -1,0 +1,11 @@
+{
+  "name": "shop-platform",
+  "version": "1.0.0",
+  "description": "Simple ecommerce platform demo",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "license": "MIT"
+}

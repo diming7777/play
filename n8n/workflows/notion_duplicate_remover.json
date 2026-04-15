@@ -1,0 +1,230 @@
+{
+  "name": "Notion数据库去重工具",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-1",
+      "name": "手动触发去重",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-800, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "// ========================\n// Notion去重工具配置参数\n// ========================\n\nconst config = {\n  // Notion 配置\n  notionToken: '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', // 您的Notion Integration Token\n  notionDatabaseId: '26f73f82392480a596677f4654335a3f0',                // 您的Notion数据库ID\n  \n  // 去重配置\n  deduplication: {\n    // 用于判断重复的字段名（Notion数据库中的属性名）\n    keyField: '视频链接',          // 根据视频链接去重（避免采集到相同视频）\n    \n    // 去重策略：'keep_first' 保留最早的记录，'keep_last' 保留最新的记录\n    strategy: 'keep_last',        // 'keep_first' 或 'keep_last'\n    \n    // 是否区分大小写（仅对文本字段有效）\n    caseSensitive: false,\n    \n    // 是否忽略空白字符（仅对文本字段有效）\n    ignoreWhitespace: true,\n    \n    // 高级选项：多字段组合去重\n    // 如果设置了此选项，将根据多个字段的组合来判断重复\n    // 例如：['标题', '作者'] 表示标题和作者都相同才算重复\n    multiFieldKey: null,          // 例如：['标题', '作者'] 或 null\n    \n    // 安全模式：如果为 true，只会显示要删除的记录，不会实际删除\n    dryRun: true                  // true: 仅预览, false: 实际删除 ⚠️ 首次使用建议先预览\n  }\n};\n\n// 验证必要参数\nif (!config.notionToken) {\n  throw new Error('请填写正确的 Notion Token');\n}\nif (!config.notionDatabaseId) {\n  throw new Error('请填写正确的 Notion Database ID');\n}\nif (!config.deduplication.keyField && !config.deduplication.multiFieldKey) {\n  throw new Error('请设置去重字段 keyField 或 multiFieldKey');\n}\n\nconsole.log('=== Notion去重工具配置 ===');\nconsole.log(`数据库ID: ${config.notionDatabaseId}`);\nconsole.log(`去重字段: ${config.deduplication.keyField || config.deduplication.multiFieldKey.join(' + ')}`);\nconsole.log(`去重策略: ${config.deduplication.strategy === 'keep_first' ? '保留最早记录' : '保留最新记录'}`);\nconsole.log(`安全模式: ${config.deduplication.dryRun ? '仅预览（不会实际删除）' : '实际删除'}`);\nconsole.log('=======================');\n\nreturn [{ json: config }];"
+      },
+      "id": "fn-config-1",
+      "name": "配置去重参数",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-600, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.notion.com/v1/databases/{{$json.notionDatabaseId}}/query",
+        "sendHeaders": true,
+        "headerParametersUi": {
+          "parameter": [
+            {
+              "name": "Authorization",
+              "value": "Bearer ={{$json.notionToken}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "jsonParameters": true,
+        "body": "={\n  \"page_size\": 100\n}",
+        "options": {
+          "response": {
+            "responseFormat": "json"
+          }
+        }
+      },
+      "id": "http-notion-query-1",
+      "name": "读取Notion数据库",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [-400, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 处理分页，获取所有记录\nconst allRecords = [];\nconst config = items[0].json;\nlet hasMore = true;\nlet nextCursor = null;\nconst maxPages = 50; // 防止无限循环\nlet currentPage = 0;\n\n// 首次查询的结果\nconst firstResponse = items[0].json;\nif (firstResponse.results) {\n  allRecords.push(...firstResponse.results);\n  hasMore = firstResponse.has_more;\n  nextCursor = firstResponse.next_cursor;\n}\n\nconsole.log(`首页获取到 ${firstResponse.results?.length || 0} 条记录`);\n\n// 如果有更多页面，继续获取\nwhile (hasMore && nextCursor && currentPage < maxPages) {\n  currentPage++;\n  console.log(`正在获取第 ${currentPage + 1} 页...`);\n  \n  try {\n    const response = await $http.makeRequestToHandler({\n      method: 'POST',\n      url: `https://api.notion.com/v1/databases/${config.notionDatabaseId}/query`,\n      headers: {\n        'Authorization': `Bearer ${config.notionToken}`,\n        'Content-Type': 'application/json',\n        'Notion-Version': '2022-06-28'\n      },\n      json: {\n        page_size: 100,\n        start_cursor: nextCursor\n      }\n    });\n    \n    if (response.results) {\n      allRecords.push(...response.results);\n      hasMore = response.has_more;\n      nextCursor = response.next_cursor;\n      console.log(`第 ${currentPage + 1} 页获取到 ${response.results.length} 条记录`);\n    } else {\n      break;\n    }\n  } catch (error) {\n    console.error(`获取第 ${currentPage + 1} 页时出错:`, error.message);\n    break;\n  }\n  \n  // 添加延时避免频率限制\n  await new Promise(resolve => setTimeout(resolve, 200));\n}\n\nconsole.log(`总共获取到 ${allRecords.length} 条记录`);\n\n// 返回所有记录和配置\nreturn [{\n  json: {\n    ...config,\n    allRecords: allRecords,\n    totalRecords: allRecords.length\n  }\n}];"
+      },
+      "id": "fn-fetch-all-1",
+      "name": "获取所有记录（分页处理）",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [-200, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 去重逻辑处理\nconst config = items[0].json;\nconst allRecords = config.allRecords;\nconst deduplicationConfig = config.deduplication;\n\nif (!allRecords || allRecords.length === 0) {\n  console.log('没有记录需要处理');\n  return [{ json: { ...config, duplicates: [], toDelete: [] } }];\n}\n\nconsole.log(`开始分析 ${allRecords.length} 条记录...`);\n\n// 提取字段值的函数\nfunction extractFieldValue(record, fieldName) {\n  const properties = record.properties;\n  if (!properties || !properties[fieldName]) {\n    return null;\n  }\n  \n  const property = properties[fieldName];\n  let value = null;\n  \n  // 根据属性类型提取值\n  switch (property.type) {\n    case 'title':\n      value = property.title?.map(t => t.plain_text).join('') || '';\n      break;\n    case 'rich_text':\n      value = property.rich_text?.map(t => t.plain_text).join('') || '';\n      break;\n    case 'url':\n      value = property.url || '';\n      break;\n    case 'email':\n      value = property.email || '';\n      break;\n    case 'phone_number':\n      value = property.phone_number || '';\n      break;\n    case 'number':\n      value = property.number;\n      break;\n    case 'select':\n      value = property.select?.name || '';\n      break;\n    case 'multi_select':\n      value = property.multi_select?.map(s => s.name).join(',') || '';\n      break;\n    case 'date':\n      value = property.date?.start || '';\n      break;\n    case 'checkbox':\n      value = property.checkbox;\n      break;\n    default:\n      value = JSON.stringify(property);\n  }\n  \n  // 对文本类型应用格式化选项\n  if (typeof value === 'string') {\n    if (deduplicationConfig.ignoreWhitespace) {\n      value = value.trim();\n    }\n    if (!deduplicationConfig.caseSensitive) {\n      value = value.toLowerCase();\n    }\n  }\n  \n  return value;\n}\n\n// 生成记录的键值（用于比较重复）\nfunction generateRecordKey(record) {\n  if (deduplicationConfig.multiFieldKey) {\n    // 多字段组合键\n    return deduplicationConfig.multiFieldKey\n      .map(field => extractFieldValue(record, field))\n      .join('||');\n  } else {\n    // 单字段键\n    return extractFieldValue(record, deduplicationConfig.keyField);\n  }\n}\n\n// 按键分组记录\nconst recordGroups = {};\nconst invalidRecords = [];\n\nfor (const record of allRecords) {\n  const key = generateRecordKey(record);\n  \n  // 跳过空键或无效键\n  if (key === null || key === undefined || key === '') {\n    invalidRecords.push({\n      id: record.id,\n      reason: '字段值为空或无效',\n      record: record\n    });\n    continue;\n  }\n  \n  if (!recordGroups[key]) {\n    recordGroups[key] = [];\n  }\n  recordGroups[key].push({\n    id: record.id,\n    created_time: record.created_time,\n    last_edited_time: record.last_edited_time,\n    keyValue: key,\n    record: record\n  });\n}\n\nconsole.log(`发现 ${Object.keys(recordGroups).length} 个唯一键`);\nconsole.log(`无效记录: ${invalidRecords.length} 个`);\n\n// 找出重复项\nconst duplicateGroups = {};\nconst toDelete = [];\n\nfor (const [key, records] of Object.entries(recordGroups)) {\n  if (records.length > 1) {\n    // 有重复项\n    duplicateGroups[key] = records;\n    \n    // 按时间排序\n    records.sort((a, b) => {\n      const timeA = new Date(a.last_edited_time || a.created_time);\n      const timeB = new Date(b.last_edited_time || b.created_time);\n      return timeA - timeB; // 升序，最早的在前\n    });\n    \n    // 根据策略决定保留哪个\n    let recordsToDelete;\n    if (deduplicationConfig.strategy === 'keep_first') {\n      // 保留最早的，删除其他的\n      recordsToDelete = records.slice(1);\n    } else {\n      // 保留最新的，删除其他的\n      recordsToDelete = records.slice(0, -1);\n    }\n    \n    toDelete.push(...recordsToDelete);\n  }\n}\n\nconst duplicateCount = Object.keys(duplicateGroups).length;\nconst toDeleteCount = toDelete.length;\n\nconsole.log(`发现 ${duplicateCount} 组重复项`);\nconsole.log(`需要删除 ${toDeleteCount} 条记录`);\n\n// 生成详细报告\nconst report = {\n  totalRecords: allRecords.length,\n  uniqueKeys: Object.keys(recordGroups).length,\n  duplicateGroups: duplicateCount,\n  recordsToDelete: toDeleteCount,\n  invalidRecords: invalidRecords.length,\n  strategy: deduplicationConfig.strategy,\n  keyField: deduplicationConfig.keyField || deduplicationConfig.multiFieldKey,\n  dryRun: deduplicationConfig.dryRun\n};\n\nconsole.log('=== 去重分析报告 ===');\nconsole.log(`总记录数: ${report.totalRecords}`);\nconsole.log(`唯一键数: ${report.uniqueKeys}`);\nconsole.log(`重复组数: ${report.duplicateGroups}`);\nconsole.log(`待删除数: ${report.recordsToDelete}`);\nconsole.log(`无效记录: ${report.invalidRecords}`);\nconsole.log(`删除策略: ${report.strategy === 'keep_first' ? '保留最早' : '保留最新'}`);\nconsole.log(`预览模式: ${report.dryRun ? '是' : '否'}`);\nconsole.log('==================');\n\n// 详细显示重复组信息\nfor (const [key, records] of Object.entries(duplicateGroups)) {\n  console.log(`\\n重复键 \"${key}\" (${records.length} 条记录):`);\n  records.forEach((record, index) => {\n    const isToDelete = toDelete.some(d => d.id === record.id);\n    const status = isToDelete ? '🗑️ 将删除' : '✅ 保留';\n    console.log(`  ${index + 1}. ${status} | ID: ${record.id.substring(0, 8)}... | 时间: ${record.last_edited_time || record.created_time}`);\n  });\n}\n\nreturn [{\n  json: {\n    ...config,\n    duplicateGroups,\n    toDelete,\n    invalidRecords,\n    report\n  }\n}];"
+      },
+      "id": "fn-find-duplicates-1",
+      "name": "分析重复记录",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-1",
+              "leftValue": "={{$json.deduplication.dryRun}}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            },
+            {
+              "id": "condition-2",
+              "leftValue": "={{$json.toDelete.length}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-should-delete-1",
+      "name": "是否执行删除?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 批量删除重复记录\nconst config = items[0].json;\nconst toDelete = config.toDelete || [];\n\nif (toDelete.length === 0) {\n  console.log('没有记录需要删除');\n  return [{\n    json: {\n      ...config,\n      deleteResults: [],\n      deleteSuccess: 0,\n      deleteErrors: 0\n    }\n  }];\n}\n\nconsole.log(`开始删除 ${toDelete.length} 条重复记录...`);\n\nconst deleteResults = [];\nlet deleteSuccess = 0;\nlet deleteErrors = 0;\nconst batchSize = 5; // 每批处理5个，避免频率限制\n\n// 分批删除\nfor (let i = 0; i < toDelete.length; i += batchSize) {\n  const batch = toDelete.slice(i, i + batchSize);\n  console.log(`正在处理第 ${Math.floor(i / batchSize) + 1} 批 (${batch.length} 个记录)...`);\n  \n  // 并行删除这一批\n  const batchPromises = batch.map(async (record) => {\n    try {\n      const response = await $http.makeRequestToHandler({\n        method: 'PATCH',\n        url: `https://api.notion.com/v1/pages/${record.id}`,\n        headers: {\n          'Authorization': `Bearer ${config.notionToken}`,\n          'Content-Type': 'application/json',\n          'Notion-Version': '2022-06-28'\n        },\n        json: {\n          archived: true\n        }\n      });\n      \n      console.log(`✅ 已删除: ${record.id.substring(0, 8)}... (键值: ${record.keyValue})`);\n      return {\n        id: record.id,\n        keyValue: record.keyValue,\n        success: true,\n        response: response\n      };\n    } catch (error) {\n      console.error(`❌ 删除失败: ${record.id.substring(0, 8)}... - ${error.message}`);\n      return {\n        id: record.id,\n        keyValue: record.keyValue,\n        success: false,\n        error: error.message\n      };\n    }\n  });\n  \n  const batchResults = await Promise.all(batchPromises);\n  deleteResults.push(...batchResults);\n  \n  // 统计结果\n  batchResults.forEach(result => {\n    if (result.success) {\n      deleteSuccess++;\n    } else {\n      deleteErrors++;\n    }\n  });\n  \n  // 批次之间的延时\n  if (i + batchSize < toDelete.length) {\n    console.log('等待1秒后继续下一批...');\n    await new Promise(resolve => setTimeout(resolve, 1000));\n  }\n}\n\nconsole.log('=== 删除操作完成 ===');\nconsole.log(`成功删除: ${deleteSuccess} 条`);\nconsole.log(`删除失败: ${deleteErrors} 条`);\nconsole.log('==================');\n\nreturn [{\n  json: {\n    ...config,\n    deleteResults,\n    deleteSuccess,\n    deleteErrors,\n    deletionCompleted: true\n  }\n}];"
+      },
+      "id": "fn-delete-duplicates-1",
+      "name": "删除重复记录",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [400, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// 生成最终报告\nconst config = items[0].json;\nconst report = config.report || {};\nconst isDryRun = config.deduplication?.dryRun || false;\nconst wasDeleted = config.deletionCompleted || false;\n\n// 生成详细的执行报告\nconst finalReport = {\n  executionTime: new Date().toISOString(),\n  mode: isDryRun ? '预览模式（未实际删除）' : '执行模式',\n  \n  // 分析结果\n  analysis: {\n    totalRecords: report.totalRecords || 0,\n    uniqueKeys: report.uniqueKeys || 0,\n    duplicateGroups: report.duplicateGroups || 0,\n    recordsToDelete: report.recordsToDelete || 0,\n    invalidRecords: report.invalidRecords || 0\n  },\n  \n  // 配置信息\n  configuration: {\n    keyField: report.keyField,\n    strategy: report.strategy === 'keep_first' ? '保留最早记录' : '保留最新记录',\n    caseSensitive: config.deduplication?.caseSensitive || false,\n    ignoreWhitespace: config.deduplication?.ignoreWhitespace || true\n  },\n  \n  // 执行结果（仅在非预览模式下）\n  execution: wasDeleted ? {\n    deleteSuccess: config.deleteSuccess || 0,\n    deleteErrors: config.deleteErrors || 0,\n    deleteResults: config.deleteResults || []\n  } : null,\n  \n  // 重复组详情\n  duplicateDetails: config.duplicateGroups ? Object.entries(config.duplicateGroups).map(([key, records]) => ({\n    key: key,\n    count: records.length,\n    records: records.map(r => ({\n      id: r.id.substring(0, 8) + '...',\n      created: r.created_time,\n      lastEdited: r.last_edited_time,\n      willBeDeleted: config.toDelete?.some(d => d.id === r.id) || false\n    }))\n  })) : []\n};\n\n// 控制台输出格式化报告\nconsole.log('\\n' + '='.repeat(50));\nconsole.log('🎯 NOTION数据库去重执行报告');\nconsole.log('='.repeat(50));\n\nconsole.log(`\\n📊 数据分析结果:`);\nconsole.log(`   总记录数: ${finalReport.analysis.totalRecords}`);\nconsole.log(`   唯一键数: ${finalReport.analysis.uniqueKeys}`);\nconsole.log(`   重复组数: ${finalReport.analysis.duplicateGroups}`);\nconsole.log(`   待处理数: ${finalReport.analysis.recordsToDelete}`);\nconsole.log(`   无效记录: ${finalReport.analysis.invalidRecords}`);\n\nconsole.log(`\\n⚙️ 配置信息:`);\nconsole.log(`   去重字段: ${finalReport.configuration.keyField}`);\nconsole.log(`   保留策略: ${finalReport.configuration.strategy}`);\nconsole.log(`   区分大小写: ${finalReport.configuration.caseSensitive ? '是' : '否'}`);\nconsole.log(`   忽略空白: ${finalReport.configuration.ignoreWhitespace ? '是' : '否'}`);\n\nconsole.log(`\\n🚀 执行模式: ${finalReport.mode}`);\n\nif (finalReport.execution) {\n  console.log(`\\n✅ 执行结果:`);\n  console.log(`   成功删除: ${finalReport.execution.deleteSuccess} 条`);\n  console.log(`   删除失败: ${finalReport.execution.deleteErrors} 条`);\n  \n  if (finalReport.execution.deleteErrors > 0) {\n    console.log(`\\n❌ 失败详情:`);\n    finalReport.execution.deleteResults\n      .filter(r => !r.success)\n      .forEach(r => {\n        console.log(`   - ${r.id}: ${r.error}`);\n      });\n  }\n} else if (isDryRun && finalReport.analysis.recordsToDelete > 0) {\n  console.log(`\\n👁️ 预览结果: 发现 ${finalReport.analysis.recordsToDelete} 条重复记录`);\n  console.log(`   💡 要实际删除，请将配置中的 dryRun 设为 false`);\n}\n\nif (finalReport.duplicateDetails.length > 0) {\n  console.log(`\\n🔍 重复项详情:`);\n  finalReport.duplicateDetails.slice(0, 5).forEach((group, index) => {\n    console.log(`   ${index + 1}. 键值 \"${group.key}\" (${group.count} 条记录)`);\n    group.records.forEach(r => {\n      const status = r.willBeDeleted ? '🗑️删除' : '✅保留';\n      console.log(`      - ${status} ${r.id} (${r.lastEdited || r.created})`);\n    });\n  });\n  \n  if (finalReport.duplicateDetails.length > 5) {\n    console.log(`   ... 还有 ${finalReport.duplicateDetails.length - 5} 个重复组`);\n  }\n}\n\nconsole.log('\\n' + '='.repeat(50));\n\nreturn [{ json: finalReport }];"
+      },
+      "id": "fn-final-report-1",
+      "name": "生成最终报告",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [600, 300]
+    }
+  ],
+  "connections": {
+    "手动触发去重": {
+      "main": [
+        [
+          {
+            "node": "配置去重参数",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "配置去重参数": {
+      "main": [
+        [
+          {
+            "node": "读取Notion数据库",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "读取Notion数据库": {
+      "main": [
+        [
+          {
+            "node": "获取所有记录（分页处理）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "获取所有记录（分页处理）": {
+      "main": [
+        [
+          {
+            "node": "分析重复记录",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "分析重复记录": {
+      "main": [
+        [
+          {
+            "node": "是否执行删除?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "是否执行删除?": {
+      "main": [
+        [
+          {
+            "node": "删除重复记录",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "生成最终报告",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "删除重复记录": {
+      "main": [
+        [
+          {
+            "node": "生成最终报告",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": {},
+  "pinData": {}
+}
